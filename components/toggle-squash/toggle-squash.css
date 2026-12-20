@@ -1,0 +1,65 @@
+/* 01 · Toggle Squash
+   Press: the thumb stretches toward where it is going (anticipation).
+   Release: it springs across and lands with a squash (follow-through). */
+.mi-toggle {
+  --w: 56px;
+  --h: 32px;
+  --pad: 4px;
+  --knob: calc(var(--h) - var(--pad) * 2);
+  --stretch: 8px;
+  --travel: calc(var(--w) - var(--knob) - var(--pad) * 2);
+
+  position: relative;
+  inline-size: var(--w);
+  block-size: var(--h);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mi-radius-pill);
+  background: var(--mi-surface-3);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--mi-line);
+  cursor: pointer;
+  transition: background-color var(--mi-dur-base) var(--mi-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.mi-toggle:focus-visible { outline: none; box-shadow: var(--mi-focus); }
+.mi-toggle[aria-checked='true'] { background: var(--mi-accent); }
+
+.mi-toggle__thumb {
+  position: absolute;
+  inset-block-start: var(--pad);
+  inset-inline-start: var(--pad);
+  block-size: var(--knob);
+  inline-size: var(--knob);
+  border-radius: var(--mi-radius-pill);
+  background: radial-gradient(circle at 35% 30%, #fff 0 40%, #e9e9ee 75%, #cfd0d6 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  /* transform = position, width = stretch, scale = landing squash (independent properties) */
+  transition:
+    transform var(--mi-dur-spring) var(--mi-ease-spring),
+    inline-size var(--mi-dur-base) var(--mi-ease-out);
+}
+.mi-toggle[aria-checked='true'] .mi-toggle__thumb { transform: translateX(var(--travel)); }
+
+/* Anticipation: stretch while pressed. When on, grow leftwards by shifting back. */
+.mi-toggle:active .mi-toggle__thumb,
+.mi-toggle.is-pressed .mi-toggle__thumb { inline-size: calc(var(--knob) + var(--stretch)); }
+.mi-toggle[aria-checked='true']:active .mi-toggle__thumb,
+.mi-toggle[aria-checked='true'].is-pressed .mi-toggle__thumb {
+  transform: translateX(calc(var(--travel) - var(--stretch)));
+}
+
+/* Follow-through: a quick squash when the thumb lands */
+.mi-toggle.is-landing .mi-toggle__thumb { animation: mi-toggle-land var(--mi-dur-slow) var(--mi-ease-out); }
+@keyframes mi-toggle-land {
+  0% { scale: 1 1; }
+  35% { scale: 1.12 0.86; }
+  70% { scale: 0.97 1.04; }
+  100% { scale: 1 1; }
+}
+
+.mi-toggle:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-toggle.is-landing .mi-toggle__thumb { animation: none; }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "ui-micro-interactions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "10 dependency-free micro-interactions + a Claude skill that teaches when and how to use them.",
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 5173",
+    "screenshots": "node scripts/screenshots.mjs",
+    "gifs": "node scripts/gifs.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

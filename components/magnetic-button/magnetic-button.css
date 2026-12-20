@@ -1,0 +1,38 @@
+/* 03 · Magnetic Button
+   Inside an invisible field around the button, it leans toward the cursor.
+   The label leans further than the body, which reads as depth. */
+.mi-magnetic {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  block-size: 56px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: var(--mi-radius-pill);
+  background:
+    radial-gradient(120px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.28), transparent 60%),
+    linear-gradient(180deg, var(--mi-accent-2), var(--mi-accent));
+  box-shadow: 0 10px 30px -8px rgba(255, 90, 31, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: var(--mi-accent-ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  will-change: transform;
+  transition: box-shadow var(--mi-dur-base) var(--mi-ease-out), scale var(--mi-dur-fast) var(--mi-ease-out);
+}
+.mi-magnetic:focus-visible { outline: none; box-shadow: var(--mi-focus), 0 10px 30px -8px rgba(255, 90, 31, 0.55); }
+.mi-magnetic.is-near { box-shadow: 0 18px 40px -10px rgba(255, 90, 31, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.mi-magnetic:active { scale: 0.96; }
+
+.mi-magnetic__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  will-change: transform;
+}
+.mi-magnetic__arrow { transition: translate var(--mi-dur-base) var(--mi-ease-out); }
+.mi-magnetic.is-near .mi-magnetic__arrow { translate: 3px 0; }

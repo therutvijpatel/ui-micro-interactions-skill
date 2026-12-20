@@ -1,0 +1,98 @@
+/* 06 · Button to Progress
+   The button never gets replaced by a spinner somewhere else — it becomes the
+   spinner. Width collapses to a circle, the border turns into a progress ring,
+   and on success it grows back into a confirmation pill. */
+.mi-pb {
+  --h: 52px;
+  --w: 180px; /* set by JS from the measured label */
+  position: relative;
+  display: inline-block;
+  inline-size: var(--w);
+  block-size: var(--h);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--mi-radius-pill);
+  background: linear-gradient(180deg, var(--mi-accent-2), var(--mi-accent));
+  box-shadow: 0 10px 24px -10px rgba(255, 90, 31, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  color: var(--mi-accent-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  vertical-align: middle;
+  transition:
+    inline-size var(--mi-dur-slow) var(--mi-ease-in-out),
+    background-color var(--mi-dur-base) linear,
+    box-shadow var(--mi-dur-base) var(--mi-ease-out),
+    scale var(--mi-dur-fast) var(--mi-ease-out);
+}
+.mi-pb:focus-visible { outline: none; box-shadow: var(--mi-focus); }
+.mi-pb:active:not([aria-disabled='true']) { scale: 0.97; }
+
+.mi-pb > * {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: opacity var(--mi-dur-fast) linear, scale var(--mi-dur-base) var(--mi-ease-out);
+}
+
+.mi-pb__ring,
+.mi-pb__done { opacity: 0; scale: 0.6; }
+.mi-pb__ring svg { inline-size: var(--h); block-size: var(--h); rotate: -90deg; }
+.mi-pb__track { stroke: rgba(255, 255, 255, 0.12); }
+.mi-pb__bar {
+  stroke: var(--mi-accent);
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--p, 0) * 100);
+  transition: stroke-dashoffset var(--mi-dur-base) var(--mi-ease-out);
+}
+.mi-pb__pct { position: absolute; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--mi-text); }
+
+/* loading: become a dark circle with a ring */
+.mi-pb[data-state='loading'] {
+  inline-size: var(--h);
+  background: var(--mi-surface-2);
+  box-shadow: inset 0 0 0 1px var(--mi-line);
+  cursor: progress;
+}
+.mi-pb[data-state='loading'] .mi-pb__label { opacity: 0; scale: 0.8; }
+.mi-pb[data-state='loading'] .mi-pb__ring { opacity: 1; scale: 1; transition-delay: 120ms; }
+/* indeterminate until the first progress value arrives */
+.mi-pb[data-indeterminate] .mi-pb__ring svg { animation: mi-pb-spin 0.9s linear infinite; }
+.mi-pb[data-indeterminate] .mi-pb__bar { stroke-dashoffset: 72; }
+.mi-pb[data-indeterminate] .mi-pb__pct { opacity: 0; }
+
+/* success: grow into a confirmation pill */
+.mi-pb[data-state='success'] {
+  inline-size: var(--w-done, var(--w));
+  background: var(--mi-success);
+  box-shadow: 0 10px 24px -10px rgba(34, 197, 94, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.mi-pb[data-state='success'] .mi-pb__label { opacity: 0; }
+.mi-pb[data-state='success'] .mi-pb__done { opacity: 1; scale: 1; transition-delay: 140ms; }
+.mi-pb__done path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset var(--mi-dur-slow) var(--mi-ease-out) 220ms;
+}
+.mi-pb[data-state='success'] .mi-pb__done path { stroke-dashoffset: 0; }
+
+/* error: shake once and return to idle */
+.mi-pb[data-state='error'] { background: var(--mi-danger); animation: mi-pb-shake 360ms var(--mi-ease-out); }
+
+@keyframes mi-pb-spin { to { rotate: 270deg; } }
+@keyframes mi-pb-shake {
+  20% { translate: -5px 0; } 45% { translate: 5px 0; } 70% { translate: -2px 0; } 100% { translate: 0 0; }
+}
+
+.mi-pb > .mi-pb__measure { position: absolute; inset: auto; display: inline-block; visibility: hidden; white-space: nowrap; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-pb[data-indeterminate] .mi-pb__ring svg { animation-duration: 3s; }
+  .mi-pb[data-state='error'] { animation: none; }
+}

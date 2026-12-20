@@ -1,0 +1,71 @@
+/* ------------------------------------------------------------------
+   Micro-interaction design tokens
+   One source of truth for timing, easing and colour. Every component
+   reads from these, so a whole product can be re-tuned in one place.
+   ------------------------------------------------------------------ */
+:root {
+  /* colour */
+  --mi-accent: #ff5a1f;
+  --mi-accent-2: #ff8a3d;
+  --mi-accent-ink: #ffffff;
+  --mi-danger: #ff3b47;
+  --mi-success: #22c55e;
+  --mi-bg: #0b0b0d;
+  --mi-surface: #16171a;
+  --mi-surface-2: #1f2025;
+  --mi-surface-3: #2a2c33;
+  --mi-line: rgba(255, 255, 255, 0.08);
+  --mi-line-strong: rgba(255, 255, 255, 0.16);
+  --mi-text: #f4f4f5;
+  --mi-muted: #8d8f98;
+  --mi-focus: 0 0 0 2px var(--mi-bg), 0 0 0 4px var(--mi-accent);
+  --mi-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+
+  /* timing — micro-interactions live between 100 and 500 ms */
+  --mi-dur-instant: 90ms;   /* press feedback */
+  --mi-dur-fast: 160ms;     /* colour / opacity */
+  --mi-dur-base: 240ms;     /* small moves */
+  --mi-dur-slow: 380ms;     /* size changes, morphs */
+  --mi-dur-spring: 560ms;   /* anything that overshoots */
+
+  /* easing */
+  --mi-ease-out: cubic-bezier(0.22, 1, 0.36, 1);       /* enter, settle */
+  --mi-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);    /* move on screen */
+  --mi-ease-in: cubic-bezier(0.55, 0, 1, 0.45);        /* exit */
+  --mi-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* fallback overshoot */
+  --mi-radius: 14px;
+  --mi-radius-pill: 999px;
+}
+
+/* A real spring where the browser supports linear() easing */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --mi-ease-spring: linear(
+      0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017,
+      1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%,
+      1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%,
+      0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+    );
+  }
+}
+
+/* Respect the OS setting: keep state changes, drop the travel */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mi-dur-instant: 1ms;
+    --mi-dur-fast: 1ms;
+    --mi-dur-base: 1ms;
+    --mi-dur-slow: 1ms;
+    --mi-dur-spring: 1ms;
+  }
+}
+
+/* visually hidden, still read by screen readers (live status text) */
+.mi-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

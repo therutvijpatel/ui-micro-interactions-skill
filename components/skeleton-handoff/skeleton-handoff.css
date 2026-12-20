@@ -1,0 +1,68 @@
+/* 05 · Skeleton Handoff
+   The skeleton is painted over the real elements (data-skel), so it has
+   exactly their size: no layout shift at hand-off. On ready, each piece
+   un-blurs into place in reading order while its placeholder dissolves.
+   JS wraps each host's content in .mi-skel__c so the content can fade
+   independently of the skeleton drawn on the host's ::after. */
+.mi-handoff [data-skel] {
+  --i: 0; /* reading-order index, set by JS */
+  position: relative;
+}
+.mi-handoff .mi-skel__c {
+  display: block;
+  transition:
+    opacity var(--mi-dur-slow) var(--mi-ease-out),
+    filter var(--mi-dur-slow) var(--mi-ease-out),
+    translate var(--mi-dur-slow) var(--mi-ease-out);
+  transition-delay: calc(var(--i) * 60ms + 60ms);
+}
+.mi-handoff [data-skel]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background:
+    linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.07) 50%, transparent 70%) 0 0 / 300% 100%,
+    var(--mi-surface-3);
+  animation: mi-skel-shimmer 1.4s linear infinite;
+  transition: opacity var(--mi-dur-base) var(--mi-ease-out);
+  transition-delay: calc(var(--i) * 60ms);
+  pointer-events: none;
+}
+.mi-handoff [data-skel='circle']::after { border-radius: 50%; }
+.mi-handoff [data-skel='block']::after { border-radius: 10px; }
+/* text: one rounded bar per line of the real text, so a paragraph reads as
+   lines, not a box. Falls back to a single trimmed bar without `lh` support. */
+.mi-handoff [data-skel='text']::after { inset-block: 0.2em; border-radius: 4px; }
+@supports (height: 1lh) {
+  .mi-handoff [data-skel='text']::after {
+    inset-block: 0;
+    /* each 1lh tile: gap · bar · gap */
+    --bar: linear-gradient(transparent 0.24em, #000 0.24em calc(1lh - 0.24em), transparent calc(1lh - 0.24em))
+      0 0 / 100% 1lh repeat-y;
+    -webkit-mask: var(--bar);
+    mask: var(--bar);
+  }
+}
+
+/* loading: content invisible but still sizing its box. No transition going in. */
+.mi-handoff[aria-busy='true'] .mi-skel__c {
+  opacity: 0;
+  filter: blur(6px);
+  translate: 0 4px;
+  transition: none;
+}
+.mi-handoff[aria-busy='true'] [data-skel]::after { transition: none; }
+
+/* hand-off */
+.mi-handoff[aria-busy='false'] [data-skel]::after { opacity: 0; animation-play-state: paused; }
+
+@keyframes mi-skel-shimmer {
+  from { background-position: 100% 0, 0 0; }
+  to { background-position: -50% 0, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-handoff [data-skel]::after { animation: none; }
+  .mi-handoff[aria-busy='true'] .mi-skel__c { filter: none; translate: none; }
+}

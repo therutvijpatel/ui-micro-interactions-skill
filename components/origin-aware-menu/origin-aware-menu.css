@@ -1,0 +1,73 @@
+/* 07 · Origin-Aware Menu
+   A menu should grow out of the thing that opened it. JS computes
+   transform-origin as the anchor point *relative to the final menu box*,
+   so it stays correct after the menu flips or shifts to fit the viewport. */
+.mi-menu {
+  --ox: 0px;
+  --oy: 0px;
+  position: fixed;
+  z-index: 1000;
+  min-inline-size: 200px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(30, 31, 36, 0.92);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--mi-line-strong),
+    0 24px 48px -12px rgba(0, 0, 0, 0.65),
+    0 8px 16px -8px rgba(0, 0, 0, 0.5);
+  transform-origin: var(--ox) var(--oy);
+  opacity: 0;
+  scale: 0.9;
+  transition:
+    opacity var(--mi-dur-fast) linear,
+    scale var(--mi-dur-base) var(--mi-ease-spring);
+}
+.mi-menu[data-state='open'] { opacity: 1; scale: 1; }
+/* exits are faster and don't bounce: the user is already moving on */
+.mi-menu[data-state='closing'] {
+  opacity: 0;
+  scale: 0.96;
+  transition: opacity 110ms linear, scale 140ms var(--mi-ease-in);
+}
+
+.mi-menu [role='menuitem'] {
+  --i: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--mi-text);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity var(--mi-dur-fast) linear calc(var(--i) * 22ms + 40ms),
+    translate var(--mi-dur-base) var(--mi-ease-out) calc(var(--i) * 22ms + 40ms),
+    background-color 80ms linear;
+}
+.mi-menu[data-dir='up'] [role='menuitem'] { translate: 0 4px; }
+.mi-menu[data-state='open'] [role='menuitem'] { opacity: 1; translate: 0 0; }
+.mi-menu [role='menuitem']:hover,
+.mi-menu [role='menuitem']:focus-visible { outline: none; background: rgba(255, 255, 255, 0.08); }
+.mi-menu [role='menuitem'][data-danger] { color: #ff6b73; }
+.mi-menu [role='menuitem'] kbd {
+  margin-inline-start: auto;
+  color: var(--mi-muted);
+  font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.mi-menu hr { margin: 6px 4px; border: 0; border-top: 1px solid var(--mi-line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-menu { scale: 1; }
+  .mi-menu [role='menuitem'] { translate: none; }
+}

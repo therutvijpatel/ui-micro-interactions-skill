@@ -1,0 +1,98 @@
+/* 02 · Hold to Confirm
+   A destructive action that cannot be fired by accident: the fill must reach
+   the end while the pointer (or Space/Enter) stays down. Letting go drains it. */
+.mi-hold {
+  --p: 0; /* progress 0..1, written by JS every frame */
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 200px;
+  block-size: 52px;
+  padding: 0 24px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-radius: var(--mi-radius-pill);
+  background: var(--mi-surface-2);
+  box-shadow: var(--mi-shadow), inset 0 0 0 1px var(--mi-line-strong);
+  color: var(--mi-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: scale var(--mi-dur-base) var(--mi-ease-out), box-shadow var(--mi-dur-fast) linear;
+}
+.mi-hold:focus-visible { outline: none; box-shadow: var(--mi-focus); }
+.mi-hold.is-holding { scale: 0.97; }
+
+.mi-hold__fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--mi-danger), #ff6a3d);
+  transform: scaleX(var(--p));
+  transform-origin: left center;
+  /* no transition — JS drives it so fill and drain can run at different speeds */
+}
+/* leading edge glow sells the "charging" feeling */
+.mi-hold__fill::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 18px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45));
+  opacity: calc(var(--p) * (1 - var(--p)) * 4);
+}
+
+.mi-hold__labels { display: grid; }
+.mi-hold__label {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: opacity var(--mi-dur-fast) linear, translate var(--mi-dur-base) var(--mi-ease-out);
+}
+.mi-hold__label--done { opacity: 0; translate: 0 12px; }
+.mi-hold.is-done .mi-hold__label--idle { opacity: 0; translate: 0 -12px; }
+.mi-hold.is-done .mi-hold__label--done { opacity: 1; translate: 0 0; }
+.mi-hold.is-done { background: var(--mi-danger); }
+
+.mi-hold__check { inline-size: 18px; block-size: 18px; }
+.mi-hold__check path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset var(--mi-dur-slow) var(--mi-ease-out) 80ms;
+}
+.mi-hold.is-done .mi-hold__check path { stroke-dashoffset: 0; }
+
+/* Released too early: a small horizontal "no" shake + hint */
+.mi-hold.is-nudge { animation: mi-hold-nudge 320ms var(--mi-ease-out); }
+@keyframes mi-hold-nudge {
+  20% { translate: -4px 0; }
+  45% { translate: 4px 0; }
+  70% { translate: -2px 0; }
+  100% { translate: 0 0; }
+}
+.mi-hold-hint {
+  display: block;
+  margin-block-start: 10px;
+  color: var(--mi-muted);
+  font-size: 12px;
+  text-align: center;
+  opacity: 0;
+  translate: 0 -4px;
+  transition: opacity var(--mi-dur-fast) linear, translate var(--mi-dur-base) var(--mi-ease-out);
+}
+.mi-hold-hint.is-visible { opacity: 1; translate: 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-hold.is-nudge { animation: none; }
+}

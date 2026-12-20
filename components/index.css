@@ -1,0 +1,12 @@
+/* All ten micro-interactions. Import this, or import tokens.css + only the ones you use. */
+@import './tokens.css';
+@import './toggle-squash/toggle-squash.css';
+@import './hold-to-confirm/hold-to-confirm.css';
+@import './magnetic-button/magnetic-button.css';
+@import './tab-pill-glide/tab-pill-glide.css';
+@import './skeleton-handoff/skeleton-handoff.css';
+@import './button-to-progress/button-to-progress.css';
+@import './origin-aware-menu/origin-aware-menu.css';
+@import './search-expand/search-expand.css';
+@import './velocity-tilt/velocity-tilt.css';
+@import './liquid-heart/liquid-heart.css';

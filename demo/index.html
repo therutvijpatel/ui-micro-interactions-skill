@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Micro-interactions · 10 details that make a UI feel expensive</title>
+  <link rel="stylesheet" href="../components/index.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 600px at 80% -10%, rgba(255, 90, 31, 0.10), transparent 60%),
+        var(--mi-bg);
+      color: var(--mi-text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 72px 32px 96px; }
+    header { margin-bottom: 48px; max-width: 720px; }
+    .eyebrow { color: var(--mi-accent); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+    h1 { margin: 14px 0 14px; font-size: clamp(34px, 5vw, 54px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 750; }
+    h1 em { font-style: normal; color: var(--mi-muted); }
+    header p { margin: 0; color: var(--mi-muted); font-size: 17px; line-height: 1.55; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 18px; }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01)), var(--mi-surface);
+      box-shadow: inset 0 0 0 1px var(--mi-line);
+      overflow: hidden;
+    }
+    .card__head { display: flex; align-items: baseline; gap: 12px; padding: 22px 24px 0; }
+    .card__num { color: var(--mi-accent); font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .card__title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .card__desc { margin: 8px 24px 0; color: var(--mi-muted); font-size: 14px; line-height: 1.5; min-height: 42px; }
+    .stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 300px;
+      margin: 18px;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 50% 120%, rgba(255, 90, 31, 0.07), transparent 60%),
+        repeating-linear-gradient(0deg, transparent 0 23px, rgba(255,255,255,0.025) 23px 24px),
+        repeating-linear-gradient(90deg, transparent 0 23px, rgba(255,255,255,0.025) 23px 24px),
+        #0f1013;
+      box-shadow: inset 0 0 0 1px var(--mi-line);
+    }
+    .card__spec { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 24px 22px; }
+    .chip { padding: 5px 9px; border-radius: 999px; background: var(--mi-surface-2); color: var(--mi-muted); font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hint { color: var(--mi-muted); font-size: 12px; }
+
+    .row { display: flex; align-items: center; gap: 14px; }
+    .setting { display: flex; align-items: center; justify-content: space-between; gap: 40px; width: 240px; font-size: 14px; }
+
+    /* skeleton demo card */
+    .profile { width: 280px; padding: 16px; border-radius: 16px; background: var(--mi-surface); box-shadow: inset 0 0 0 1px var(--mi-line); }
+    .profile__top { display: flex; gap: 12px; align-items: center; }
+    .profile__avatar { width: 44px; height: 44px; border-radius: 50%; }
+    .profile__avatar .mi-skel__c { width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, #ff8a3d, #ff3b5c); display: grid; place-items: center; font-weight: 800; }
+    .profile__name { margin: 0; font-size: 15px; font-weight: 700; }
+    .profile__handle { margin: 2px 0 0; color: var(--mi-muted); font-size: 13px; }
+    .profile__body { margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: #c9cad1; }
+    .profile__media { margin-top: 12px; height: 84px; border-radius: 10px; }
+    .profile__media .mi-skel__c { height: 100%; border-radius: 10px; background: radial-gradient(circle at 30% 30%, #ff8a3d55, transparent 50%), radial-gradient(circle at 80% 70%, #ff3b5c44, transparent 50%), #1f2025; }
+    .link { border: 0; background: none; color: var(--mi-muted); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .link:hover { color: var(--mi-text); }
+
+    .ctx-zone { display: grid; place-items: center; width: 100%; height: 100%; min-height: 260px; border-radius: 16px; color: var(--mi-muted); font-size: 13px; }
+    .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--mi-surface-2); box-shadow: inset 0 0 0 1px var(--mi-line-strong); color: var(--mi-text); cursor: pointer; }
+    .icon-btn:focus-visible { outline: none; box-shadow: var(--mi-focus); }
+    .icon-btn[aria-expanded='true'] { background: var(--mi-surface-3); }
+
+    .tilt-content { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; }
+    .tilt-badge { align-self: flex-start; padding: 5px 10px; border-radius: 999px; background: var(--mi-accent); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; }
+    .tilt-title { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; }
+    .tilt-sub { margin-top: 6px; color: var(--mi-muted); font-size: 12px; }
+
+    footer { margin-top: 56px; color: var(--mi-muted); font-size: 13px; }
+    footer code { color: var(--mi-text); }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="eyebrow">UI / UX skill · micro-interactions</div>
+    <h1>10 details AI won't give you. <em>Unless you ask for them.</em></h1>
+    <p>Generated UIs work — but they feel cheap because the micro-interactions are missing. Every piece below is dependency-free, keyboard accessible and honours reduced motion. Try them.</p>
+  </header>
+
+  <section class="grid">
+    <!-- 01 -->
+    <article class="card" id="c01">
+      <div class="card__head"><span class="card__num">01</span><h2 class="card__title">Toggle Squash</h2></div>
+      <p class="card__desc">Thumb stretches toward its destination on press, springs across and lands with a squash.</p>
+      <div class="stage">
+        <label class="setting">Wi-Fi <button class="mi-toggle" data-mi="toggle-squash" aria-checked="true" aria-label="Wi-Fi"></button></label>
+        <label class="setting">Bluetooth <button class="mi-toggle" data-mi="toggle-squash" aria-label="Bluetooth"></button></label>
+        <label class="setting">AirDrop <button class="mi-toggle" data-mi="toggle-squash" aria-label="AirDrop"></button></label>
+      </div>
+      <div class="card__spec"><span class="chip">press → width +8px</span><span class="chip">spring 560ms</span><span class="chip">land squash 1.12×0.86</span></div>
+    </article>
+
+    <!-- 02 -->
+    <article class="card" id="c02">
+      <div class="card__head"><span class="card__num">02</span><h2 class="card__title">Hold to Confirm</h2></div>
+      <p class="card__desc">Destructive actions charge up while held. Release early and it drains 3× faster with a nudge.</p>
+      <div class="stage">
+        <div><button class="mi-hold" data-mi="hold-to-confirm" data-duration="1200" data-done-label="Project deleted">Hold to delete</button></div>
+      </div>
+      <div class="card__spec"><span class="chip">fill 1200ms linear</span><span class="chip">drain ×3</span><span class="chip">Space / Enter</span></div>
+    </article>
+
+    <!-- 03 -->
+    <article class="card" id="c03">
+      <div class="card__head"><span class="card__num">03</span><h2 class="card__title">Magnetic Button</h2></div>
+      <p class="card__desc">Inside a 70px field the button leans toward the cursor; the label leans further for depth.</p>
+      <div class="stage">
+        <button class="mi-magnetic" data-mi="magnetic-button">
+          <span class="mi-magnetic__label">Start free trial <span class="mi-magnetic__arrow" aria-hidden="true">→</span></span>
+        </button>
+        <span class="hint">move your cursor near it</span>
+      </div>
+      <div class="card__spec"><span class="chip">strength 0.35</span><span class="chip">cubic falloff</span><span class="chip">spring k220 c16</span></div>
+    </article>
+
+    <!-- 04 -->
+    <article class="card" id="c04">
+      <div class="card__head"><span class="card__num">04</span><h2 class="card__title">Tab Pill Glide</h2></div>
+      <p class="card__desc">One indicator glides between tabs. The leading edge moves first, so it stretches like liquid.</p>
+      <div class="stage">
+        <div class="mi-tabs" data-mi="tab-pill-glide" role="tablist" aria-label="Billing period">
+          <button role="tab" aria-selected="true">Monthly</button>
+          <button role="tab">Quarterly</button>
+          <button role="tab">Yearly −20%</button>
+        </div>
+        <span class="hint">← → keys work too</span>
+      </div>
+      <div class="card__spec"><span class="chip">lead 260ms</span><span class="chip">trail 420ms</span><span class="chip">edge-led stretch</span></div>
+    </article>
+
+    <!-- 05 -->
+    <article class="card" id="c05">
+      <div class="card__head"><span class="card__num">05</span><h2 class="card__title">Skeleton Handoff</h2></div>
+      <p class="card__desc">The skeleton is drawn on the real boxes — zero layout shift — and each piece un-blurs in reading order.</p>
+      <div class="stage">
+        <article class="mi-handoff profile" id="profile" data-mi="skeleton-handoff" aria-busy="true">
+          <div class="profile__top">
+            <div class="profile__avatar" data-skel="circle"><span>RP</span></div>
+            <div>
+              <p class="profile__name" data-skel="text">Placeholder name</p>
+              <p class="profile__handle" data-skel="text">@placeholder</p>
+            </div>
+          </div>
+          <p class="profile__body" data-skel="text">Loading the profile body text which spans two lines</p>
+          <div class="profile__media" data-skel="block"></div>
+        </article>
+        <button class="link" id="reload">Reload</button>
+      </div>
+      <div class="card__spec"><span class="chip">stagger 60ms</span><span class="chip">blur 6px → 0</span><span class="chip">CLS 0</span></div>
+    </article>
+
+    <!-- 06 -->
+    <article class="card" id="c06">
+      <div class="card__head"><span class="card__num">06</span><h2 class="card__title">Button to Progress</h2></div>
+      <p class="card__desc">The button becomes the spinner: it collapses into a progress ring, then grows into a success pill.</p>
+      <div class="stage">
+        <button class="mi-pb" id="upload" data-mi="button-to-progress" data-done-label="Uploaded">Upload 3 files</button>
+      </div>
+      <div class="card__spec"><span class="chip">width 380ms in-out</span><span class="chip">ring → check</span><span class="chip">aria-busy</span></div>
+    </article>
+
+    <!-- 07 -->
+    <article class="card" id="c07">
+      <div class="card__head"><span class="card__num">07</span><h2 class="card__title">Origin-Aware Menu</h2></div>
+      <p class="card__desc">Menus scale out of the exact point that opened them — trigger or cursor — even after flipping to fit.</p>
+      <div class="stage" id="ctx" style="padding:0">
+        <div class="ctx-zone">
+          <div style="display:grid;place-items:center;gap:12px">
+            <button class="icon-btn" id="menu-trigger" aria-label="More options">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+            <span>or right-click anywhere in here</span>
+          </div>
+        </div>
+      </div>
+      <div class="card__spec"><span class="chip">origin = anchor point</span><span class="chip">in 240ms spring</span><span class="chip">out 140ms</span></div>
+    </article>
+
+    <!-- 08 -->
+    <article class="card" id="c08">
+      <div class="card__head"><span class="card__num">08</span><h2 class="card__title">Search Expand</h2></div>
+      <p class="card__desc">The icon is the field: it grows from where it sits, focuses instantly and only collapses when empty.</p>
+      <div class="stage">
+        <form class="mi-search" data-mi="search-expand" data-placeholder="Search projects…"></form>
+        <span class="hint">press <b>/</b> anywhere · Esc clears, Esc again closes</span>
+      </div>
+      <div class="card__spec"><span class="chip">46 → 300px spring</span><span class="chip">text delay 90ms</span><span class="chip">/ shortcut</span></div>
+    </article>
+
+    <!-- 09 -->
+    <article class="card" id="c09">
+      <div class="card__head"><span class="card__num">09</span><h2 class="card__title">Velocity Tilt</h2></div>
+      <p class="card__desc">Tilt from speed, not position. Fling it — it swings with weight and is thrown home on a spring.</p>
+      <div class="stage">
+        <div class="mi-tilt" id="tilt" data-mi="velocity-tilt" tabindex="0" role="img" aria-label="Draggable card. Use arrow keys to fling.">
+          <div class="tilt-content">
+            <span class="tilt-badge">NEW</span>
+            <div><div class="tilt-title">Drag &amp; fling me</div><div class="tilt-sub">tilt = velocity × 0.022°</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card__spec"><span class="chip">max 16°</span><span class="chip">EMA velocity</span><span class="chip">throw momentum</span></div>
+    </article>
+
+    <!-- 10 -->
+    <article class="card" id="c10">
+      <div class="card__head"><span class="card__num">10</span><h2 class="card__title">Liquid Heart</h2></div>
+      <p class="card__desc">Liking pours liquid into the heart, pops, bursts and rolls the count. Un-liking just drains.</p>
+      <div class="stage">
+        <button class="mi-heart" data-mi="liquid-heart" data-count="128"></button>
+      </div>
+      <div class="card__spec"><span class="chip">fill 720ms out</span><span class="chip">drain 300ms in</span><span class="chip">8 particles</span></div>
+    </article>
+  </section>
+
+  <div class="mi-menu" id="menu" role="menu" aria-label="Project actions" hidden>
+    <button role="menuitem">Rename <kbd>R</kbd></button>
+    <button role="menuitem">Duplicate <kbd>⌘D</kbd></button>
+    <button role="menuitem">Share… <kbd>⌘S</kbd></button>
+    <hr>
+    <button role="menuitem" data-danger>Delete <kbd>⌫</kbd></button>
+  </div>
+
+  <footer>Components live in <code>components/</code> · the skill is <code>SKILL.md</code> · respects <code>prefers-reduced-motion</code></footer>
+</main>
+
+<script type="module">
+  import { autoInit, instanceOf, originAwareMenu } from '../components/index.js';
+
+  autoInit();
+
+  // 05 · skeleton: load on start, and on "Reload"
+  const profile = document.getElementById('profile');
+  const handoff = instanceOf(profile);
+  const fill = ({ set }) => {
+    set('.profile__name', 'Riya Patel');
+    set('.profile__handle', '@riya.designs · 2h');
+    set('.profile__body', 'Shipped the new onboarding flow today. Every state change now has a transition — it finally feels finished.');
+  };
+  const load = () => { handoff.loading(); setTimeout(() => handoff.ready(fill), 1500); };
+  document.getElementById('reload').addEventListener('click', load);
+  if (!new URLSearchParams(location.search).has('static')) load();
+
+  // 06 · fake an upload with uneven progress
+  const upload = document.getElementById('upload');
+  const pb = instanceOf(upload);
+  upload.addEventListener('click', () => {
+    const job = pb.start();
+    let p = 0;
+    setTimeout(function step() {
+      p = Math.min(1, p + 0.08 + Math.random() * 0.16);
+      job.progress(p);
+      if (p < 1) setTimeout(step, 180 + Math.random() * 220);
+      else job.success();
+    }, 500);
+  });
+
+  // 07 · one menu, two kinds of anchors
+  const menu = originAwareMenu(document.getElementById('menu'));
+  menu.bindTrigger(document.getElementById('menu-trigger'));
+  menu.bindContextMenu(document.getElementById('ctx'));
+  window.__mi = { menu, pb, handoff };
+</script>
+</body>
+</html>
