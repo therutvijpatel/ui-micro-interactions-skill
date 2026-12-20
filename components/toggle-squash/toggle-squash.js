@@ -15,11 +15,16 @@ export function toggleSquash(el) {
   el.setAttribute('role', 'switch');
 
   const thumb = el.querySelector('.mi-toggle__thumb');
+  let landTimer = 0;
 
   const land = () => {
+    clearTimeout(landTimer);
     el.classList.remove('is-landing');
-    void thumb.offsetWidth; // restart the keyframes
-    el.classList.add('is-landing');
+    // Delay slightly so the squash fires as the thumb arrives at the end stop.
+    landTimer = setTimeout(() => {
+      void thumb.offsetWidth; // restart the keyframes
+      el.classList.add('is-landing');
+    }, 110);
   };
   thumb.addEventListener('animationend', () => el.classList.remove('is-landing'));
 

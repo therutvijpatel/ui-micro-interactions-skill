@@ -44,8 +44,9 @@ export function holdToConfirm(el, opts = {}) {
       if (holding) {
         progress = Math.min(1, progress + (dt * 1000) / duration);
       } else {
-        // drain ~3x faster than fill: forgiving, but clearly "cancelled"
-        progress = Math.max(0, progress - (dt * 1000) / (duration * 0.33));
+        // Elastic drain: snaps back briskly when high, settles softly near 0
+        const rate = 2.6 + progress * 2.4;
+        progress = Math.max(0, progress - (progress * rate + 0.35) * dt * (1200 / duration));
       }
       render();
       if (progress >= 1 && holding) { complete(); stop = null; return false; }

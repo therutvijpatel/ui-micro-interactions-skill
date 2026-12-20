@@ -113,9 +113,9 @@ await wait(900);
 
 // ---------- 04 tab pill glide ----------
 await reveal('c04');
-await freezeAfter('#c04 [role="tab"]:nth-of-type(3)', 70); // leading edge ahead → stretched pill
+await page.click('#c04 [role="tab"]:nth-of-type(3)');
+await wait(55); // leading edge ahead → stretched pill mid-flight
 await shotCard('c04', '04-tab-pill-glide');
-await thaw();
 await wait(700);
 check('04 third tab selected', (await attr('#c04 [role="tab"]:nth-of-type(3)', 'aria-selected')) === 'true');
 await page.focus('#c04 [role="tab"]:nth-of-type(3)');

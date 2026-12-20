@@ -35,16 +35,21 @@
 /* the liquid level: 26 = empty (below the heart), -1 = full */
 .mi-heart__level {
   translate: 0 26px;
-  transition: translate 300ms var(--mi-ease-in);
+  transition: translate 280ms var(--mi-ease-in);
 }
 .mi-heart[aria-pressed='true'] .mi-heart__level {
   translate: 0 -1px;
-  transition: translate 720ms var(--mi-ease-out);
+  transition: translate 680ms var(--mi-ease-out);
 }
-.mi-heart__wave { fill: url(#mi-heart-grad); animation: mi-heart-wave 1.6s linear infinite; }
-.mi-heart__wave--back { opacity: 0.45; animation-duration: 2.3s; animation-direction: reverse; }
-/* stop the wave once full so it isn't distracting forever */
-.mi-heart.is-settled .mi-heart__wave { animation-play-state: paused; }
+.mi-heart__wave {
+  fill: url(#mi-heart-grad);
+  animation: mi-heart-wave 1.5s linear infinite;
+  transform-origin: center bottom;
+  transition: transform 420ms var(--mi-ease-out);
+}
+.mi-heart__wave--back { opacity: 0.45; animation-duration: 2.2s; animation-direction: reverse; }
+/* Flatten gently once full instead of freezing mid-jerk */
+.mi-heart.is-settled .mi-heart__wave { transform: scaleY(0.92); animation-duration: 4s; }
 
 /* burst */
 .mi-heart__burst { position: absolute; inset: 0; pointer-events: none; }
@@ -69,8 +74,8 @@
   opacity: 0;
 }
 .mi-heart__dot:nth-child(even) { background: var(--mi-accent-2); inline-size: 4px; block-size: 4px; }
-.mi-heart.is-bursting .mi-heart__ring { animation: mi-heart-ring 520ms var(--mi-ease-out); }
-.mi-heart.is-bursting .mi-heart__dot { animation: mi-heart-dot 620ms var(--mi-ease-out) 60ms; }
+.mi-heart.is-bursting .mi-heart__ring { animation: mi-heart-ring 500ms var(--mi-ease-out); }
+.mi-heart.is-bursting .mi-heart__dot { animation: mi-heart-dot 580ms var(--mi-ease-out) 40ms; }
 
 /* rolling count */
 .mi-heart__count {
@@ -81,7 +86,13 @@
   block-size: 1.2em;
   font-variant-numeric: tabular-nums;
 }
-.mi-heart__num { grid-area: 1 / 1; line-height: 1.2em; transition: translate var(--mi-dur-slow) var(--mi-ease-spring), opacity var(--mi-dur-fast) linear; }
+.mi-heart__num {
+  grid-area: 1 / 1;
+  line-height: 1.2em;
+  transition:
+    translate 280ms var(--mi-ease-spring-soft),
+    opacity 150ms var(--mi-ease-out);
+}
 .mi-heart__num.is-in-up { translate: 0 100%; opacity: 0; }
 .mi-heart__num.is-out-up { translate: 0 -100%; opacity: 0; }
 .mi-heart__num.is-in-down { translate: 0 -100%; opacity: 0; }
@@ -90,8 +101,9 @@
 @keyframes mi-heart-wave { from { translate: 0 0; } to { translate: -24px 0; } }
 @keyframes mi-heart-pop {
   0% { scale: 1; }
-  25% { scale: 0.78; }
-  60% { scale: 1.18; }
+  22% { scale: 0.82; }
+  56% { scale: 1.15; }
+  80% { scale: 0.97; }
   100% { scale: 1; }
 }
 @keyframes mi-heart-ring {

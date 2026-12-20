@@ -1,4 +1,4 @@
-import { emit } from '../utils.js';
+import { Spring, loop, emit, prefersReducedMotion } from '../utils.js';
 
 /**
  * 04 · Tab Pill Glide
@@ -17,21 +17,54 @@ export function tabPillGlide(el) {
   el.prepend(pill);
 
   let current = Math.max(0, tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true'));
+  const leadCfg = { stiffness: 360, damping: 32, precision: 0.05 };
+  const trailCfg = { stiffness: 200, damping: 24, precision: 0.05 };
+  const left = new Spring(4, leadCfg);
+  const right = new Spring(4, leadCfg);
+  let stop = null;
+
+  const paint = () => {
+    // Clamp slightly to track padding so the pill never clips outside its rounded edge
+    const l = Math.max(4, left.value);
+    const r = Math.max(4, right.value);
+    el.style.setProperty('--l', `${l.toFixed(2)}px`);
+    el.style.setProperty('--r', `${r.toFixed(2)}px`);
+  };
+
+  const animate = () => {
+    if (stop) return;
+    stop = loop((dt) => {
+      const a = left.step(dt);
+      const b = right.step(dt);
+      paint();
+      if (!a && !b) { stop = null; return false; }
+      return true;
+    });
+  };
 
   const place = (instant = false) => {
     const tab = tabs[current];
-    const left = tab.offsetLeft;
-    const right = el.clientWidth - (tab.offsetLeft + tab.offsetWidth);
-    el.classList.toggle('is-instant', instant);
-    el.style.setProperty('--l', `${left}px`);
-    el.style.setProperty('--r', `${right}px`);
-    if (instant) requestAnimationFrame(() => el.classList.remove('is-instant'));
+    const targetL = tab.offsetLeft;
+    const targetR = el.clientWidth - (tab.offsetLeft + tab.offsetWidth);
+    if (instant || prefersReducedMotion()) {
+      stop?.();
+      stop = null;
+      left.snap(targetL);
+      right.snap(targetR);
+      paint();
+      return;
+    }
+    const movingRight = targetL > left.value;
+    Object.assign(left, movingRight ? trailCfg : leadCfg);
+    Object.assign(right, movingRight ? leadCfg : trailCfg);
+    left.set(targetL);
+    right.set(targetR);
+    animate();
   };
 
   const select = (index, { focus = false } = {}) => {
     index = (index + tabs.length) % tabs.length;
     if (index === current) return;
-    el.classList.toggle('is-moving-left', index < current);
     current = index;
     tabs.forEach((t, i) => {
       const on = i === index;

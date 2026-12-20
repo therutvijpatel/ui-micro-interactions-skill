@@ -11,10 +11,10 @@
 .mi-handoff .mi-skel__c {
   display: block;
   transition:
-    opacity var(--mi-dur-slow) var(--mi-ease-out),
-    filter var(--mi-dur-slow) var(--mi-ease-out),
-    translate var(--mi-dur-slow) var(--mi-ease-out);
-  transition-delay: calc(var(--i) * 60ms + 60ms);
+    opacity 320ms var(--mi-ease-out),
+    filter 320ms var(--mi-ease-out),
+    translate 360ms var(--mi-ease-out);
+  transition-delay: calc(var(--i) * 45ms + 40ms);
 }
 .mi-handoff [data-skel]::after {
   content: '';
@@ -22,11 +22,11 @@
   inset: 0;
   border-radius: 6px;
   background:
-    linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.07) 50%, transparent 70%) 0 0 / 300% 100%,
+    linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.085) 50%, transparent 78%) 100% 0 / 260% 100%,
     var(--mi-surface-3);
-  animation: mi-skel-shimmer 1.4s linear infinite;
-  transition: opacity var(--mi-dur-base) var(--mi-ease-out);
-  transition-delay: calc(var(--i) * 60ms);
+  animation: mi-skel-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transition: opacity 220ms var(--mi-ease-out);
+  transition-delay: calc(var(--i) * 45ms);
   pointer-events: none;
 }
 .mi-handoff [data-skel='circle']::after { border-radius: 50%; }
@@ -48,8 +48,8 @@
 /* loading: content invisible but still sizing its box. No transition going in. */
 .mi-handoff[aria-busy='true'] .mi-skel__c {
   opacity: 0;
-  filter: blur(6px);
-  translate: 0 4px;
+  filter: blur(3px);
+  translate: 0 5px;
   transition: none;
 }
 .mi-handoff[aria-busy='true'] [data-skel]::after { transition: none; }
@@ -58,8 +58,8 @@
 .mi-handoff[aria-busy='false'] [data-skel]::after { opacity: 0; animation-play-state: paused; }
 
 @keyframes mi-skel-shimmer {
-  from { background-position: 100% 0, 0 0; }
-  to { background-position: -50% 0, 0 0; }
+  0% { background-position: 120% 0, 0 0; }
+  100% { background-position: -40% 0, 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,9 +10,11 @@ export function velocityTilt(el, opts = {}) {
   const maxTilt = +(opts.maxTilt ?? el.dataset.maxTilt ?? 16);
   const sens = +(opts.sensitivity ?? el.dataset.sensitivity ?? 22) / 1000;
 
-  const x = new Spring(0, { stiffness: 140, damping: 15 });
-  const y = new Spring(0, { stiffness: 140, damping: 15 });
-  const rot = new Spring(0, { stiffness: 260, damping: 20 });
+  // Well-damped springs: smooth throw inertia that settles cleanly without endless wobble
+  const x = new Spring(0, { stiffness: 190, damping: 22 });
+  const y = new Spring(0, { stiffness: 190, damping: 22 });
+  const rot = new Spring(0, { stiffness: 220, damping: 22 });
+  const lift = new Spring(1, { stiffness: 280, damping: 26, precision: 0.0005 });
 
   let dragging = false;
   let start = { x: 0, y: 0 };
@@ -23,22 +25,25 @@ export function velocityTilt(el, opts = {}) {
 
   const paint = () => {
     el.style.transform =
-      `translate3d(${x.value.toFixed(2)}px, ${y.value.toFixed(2)}px, 0) rotate(${rot.value.toFixed(2)}deg)`;
-    // the shadow lags opposite the tilt, which sells the weight
-    el.style.setProperty('--shadow-x', `${(-rot.value * 1.2).toFixed(1)}px`);
+      `translate3d(${x.value.toFixed(2)}px, ${y.value.toFixed(2)}px, 0) rotate(${rot.value.toFixed(2)}deg) scale(${lift.value.toFixed(4)})`;
+    // shadow lags opposite the tilt and softens with lift, selling real weight
+    el.style.setProperty('--shadow-x', `${(-rot.value * 1.1).toFixed(1)}px`);
+    el.style.setProperty('--shadow-y', `${(22 + (lift.value - 1) * 180).toFixed(1)}px`);
   };
 
   const run = () => {
     if (stop) return;
     stop = loop((dt) => {
-      if (dragging && performance.now() - last.t > 40) { vx *= 0.85; vy *= 0.85; } // pointer is resting
+      if (dragging && performance.now() - last.t > 36) { vx *= 0.82; vy *= 0.82; } // pointer is resting
       const v = dragging ? vx : x.velocity;
       rot.set(prefersReducedMotion() ? 0 : clamp(v * sens, -maxTilt, maxTilt));
+      lift.set(prefersReducedMotion() ? 1 : (dragging ? 1.04 : 1));
       const a = dragging ? true : x.step(dt);
       const b = dragging ? true : y.step(dt);
       const c = rot.step(dt);
+      const d = lift.step(dt);
       paint();
-      if (!a && !b && !c) { stop = null; return false; }
+      if (!a && !b && !c && !d) { stop = null; return false; }
       return true;
     });
   };

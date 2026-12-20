@@ -1,12 +1,10 @@
 /* 04 · Tab Pill Glide
-   One indicator, never re-created. Its leading edge moves first and the trailing
-   edge catches up, so the pill stretches in the direction of travel. */
+   One indicator, never re-created. Dual springs drive clip-path inset() so the
+   pill stretches smoothly with zero layout reflow, crisp pill ends, and full
+   mid-flight interruptibility. */
 .mi-tabs {
   --l: 4px;  /* pill inset from the left, set by JS */
   --r: 4px;  /* pill inset from the right, set by JS */
-  --lead: 260ms;
-  --trail: 420ms;
-  --trail-ease: cubic-bezier(0.3, 1.3, 0.5, 1); /* ~6% overshoot, enough to read as elastic */
   position: relative;
   display: inline-flex;
   gap: 2px;
@@ -19,26 +17,14 @@
 
 .mi-tabs__pill {
   position: absolute;
-  inset-block: 4px;
-  left: var(--l);
-  right: var(--r);
+  inset: 4px 0;
   z-index: -1;
   border-radius: var(--mi-radius-pill);
   background: linear-gradient(180deg, var(--mi-accent-2), var(--mi-accent));
-  box-shadow: 0 6px 18px -6px rgba(255, 90, 31, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  /* Leading edge: fast ease-out, never overshoots (it would poke out of the track).
-     Trailing edge: spring, so its overshoot squeezes the pill *inward* as it lands. */
-  transition:
-    left var(--trail) var(--trail-ease),
-    right var(--lead) var(--mi-ease-out);
+  box-shadow: 0 6px 18px -6px rgba(255, 90, 31, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  clip-path: inset(0px var(--r) 0px var(--l) round 999px);
+  will-change: clip-path;
 }
-/* moving left → the left edge leads */
-.mi-tabs.is-moving-left .mi-tabs__pill {
-  transition:
-    left var(--lead) var(--mi-ease-out),
-    right var(--trail) var(--trail-ease);
-}
-.mi-tabs.is-instant .mi-tabs__pill { transition: none; }
 
 .mi-tabs [role='tab'] {
   position: relative;
@@ -52,12 +38,11 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--mi-dur-base) var(--mi-ease-out);
+  transition:
+    color 180ms var(--mi-ease-out),
+    scale 140ms var(--mi-ease-out);
 }
 .mi-tabs [role='tab']:hover { color: var(--mi-text); }
+.mi-tabs [role='tab']:active { scale: 0.96; }
 .mi-tabs [role='tab'][aria-selected='true'] { color: var(--mi-accent-ink); }
 .mi-tabs [role='tab']:focus-visible { outline: none; box-shadow: var(--mi-focus); }
-
-@media (prefers-reduced-motion: reduce) {
-  .mi-tabs { --lead: 1ms; --trail: 1ms; }
-}

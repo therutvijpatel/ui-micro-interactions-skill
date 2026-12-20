@@ -26,10 +26,17 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   touch-action: none;
-  transition: scale var(--mi-dur-base) var(--mi-ease-out), box-shadow var(--mi-dur-fast) linear;
+  will-change: scale;
+  transition:
+    scale 240ms var(--mi-ease-spring-soft),
+    box-shadow 180ms var(--mi-ease-out),
+    background-color 220ms var(--mi-ease-out);
 }
 .mi-hold:focus-visible { outline: none; box-shadow: var(--mi-focus); }
-.mi-hold.is-holding { scale: 0.97; }
+.mi-hold.is-holding {
+  scale: 0.965;
+  box-shadow: 0 4px 16px -6px rgba(255, 59, 71, 0.35), inset 0 0 0 1px rgba(255, 90, 95, 0.35);
+}
 
 .mi-hold__fill {
   position: absolute;
@@ -38,17 +45,17 @@
   background: linear-gradient(90deg, var(--mi-danger), #ff6a3d);
   transform: scaleX(var(--p));
   transform-origin: left center;
-  /* no transition — JS drives it so fill and drain can run at different speeds */
+  will-change: transform;
 }
-/* leading edge glow sells the "charging" feeling */
+/* leading edge sheen sells the "charging" feeling smoothly */
 .mi-hold__fill::after {
   content: '';
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  inline-size: 18px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45));
-  opacity: calc(var(--p) * (1 - var(--p)) * 4);
+  inline-size: 28px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48));
+  opacity: calc(var(--p) * (1 - var(--p)) * 3.6);
 }
 
 .mi-hold__labels { display: grid; }
@@ -58,12 +65,23 @@
   align-items: center;
   gap: 8px;
   white-space: nowrap;
-  transition: opacity var(--mi-dur-fast) linear, translate var(--mi-dur-base) var(--mi-ease-out);
+  transition:
+    opacity 160ms var(--mi-ease-out),
+    translate 260ms var(--mi-ease-spring-soft);
 }
-.mi-hold__label--done { opacity: 0; translate: 0 12px; }
-.mi-hold.is-done .mi-hold__label--idle { opacity: 0; translate: 0 -12px; }
+.mi-hold__label--done { opacity: 0; translate: 0 10px; }
+.mi-hold.is-done .mi-hold__label--idle { opacity: 0; translate: 0 -10px; }
 .mi-hold.is-done .mi-hold__label--done { opacity: 1; translate: 0 0; }
-.mi-hold.is-done { background: var(--mi-danger); }
+.mi-hold.is-done {
+  background: var(--mi-danger);
+  box-shadow: 0 10px 28px -8px rgba(255, 59, 71, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  animation: mi-hold-confirm 340ms var(--mi-ease-spring-soft);
+}
+@keyframes mi-hold-confirm {
+  0% { scale: 0.965; }
+  50% { scale: 1.025; }
+  100% { scale: 1; }
+}
 
 .mi-hold__check { inline-size: 18px; block-size: 18px; }
 .mi-hold__check path {

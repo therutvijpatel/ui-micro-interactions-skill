@@ -15,10 +15,11 @@
   background: var(--mi-surface-2);
   box-shadow: inset 0 0 0 1px var(--mi-line-strong);
   overflow: hidden;
+  will-change: inline-size;
   transition:
-    inline-size var(--mi-dur-slow) var(--mi-ease-spring),
-    box-shadow var(--mi-dur-fast) linear,
-    background-color var(--mi-dur-fast) linear;
+    inline-size 340ms var(--mi-ease-spring-soft),
+    box-shadow 180ms var(--mi-ease-out),
+    background-color 180ms var(--mi-ease-out);
 }
 .mi-search[data-open] { inline-size: var(--open); background: var(--mi-surface); }
 .mi-search:focus-within { box-shadow: inset 0 0 0 1px var(--mi-accent), 0 0 0 4px rgba(255, 90, 31, 0.18); }
@@ -36,8 +37,13 @@
   color: var(--mi-text);
   cursor: pointer;
 }
-.mi-search__toggle svg { transition: rotate var(--mi-dur-slow) var(--mi-ease-spring), scale var(--mi-dur-base) var(--mi-ease-out); }
-.mi-search[data-open] .mi-search__toggle svg { rotate: 90deg; scale: 0.9; color: var(--mi-accent); }
+.mi-search__toggle svg {
+  transition:
+    scale 240ms var(--mi-ease-spring-soft),
+    color 180ms var(--mi-ease-out),
+    rotate 260ms var(--mi-ease-spring-soft);
+}
+.mi-search[data-open] .mi-search__toggle svg { rotate: -8deg; scale: 0.92; color: var(--mi-accent); }
 .mi-search__toggle:focus-visible { outline: none; box-shadow: var(--mi-focus); }
 
 .mi-search__input {
@@ -52,12 +58,17 @@
   font-family: inherit;
   font-size: 15px;
   opacity: 0;
-  translate: -8px 0;
-  transition: opacity var(--mi-dur-fast) linear, translate var(--mi-dur-base) var(--mi-ease-out);
+  translate: -6px 0;
+  /* Fast fade out on close so text disappears before the pill narrows */
+  transition: opacity 90ms linear, translate 160ms var(--mi-ease-out);
 }
 .mi-search__input::placeholder { color: var(--mi-muted); }
 .mi-search__input::-webkit-search-cancel-button { display: none; }
-.mi-search[data-open] .mi-search__input { opacity: 1; translate: 0 0; transition-delay: 90ms; }
+.mi-search[data-open] .mi-search__input {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 180ms var(--mi-ease-out) 60ms, translate 240ms var(--mi-ease-out) 50ms;
+}
 
 .mi-search__end {
   flex: none;
@@ -66,7 +77,12 @@
   inline-size: 40px;
   margin-inline-end: 4px;
 }
-.mi-search__end > * { grid-area: 1 / 1; transition: opacity var(--mi-dur-fast) linear, scale var(--mi-dur-base) var(--mi-ease-spring); }
+.mi-search__end > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 150ms var(--mi-ease-out),
+    scale 220ms var(--mi-ease-spring-soft);
+}
 .mi-search__kbd {
   padding: 3px 7px;
   border-radius: 6px;

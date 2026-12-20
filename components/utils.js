@@ -18,25 +18,26 @@ export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
  * same at 60 Hz and 120 Hz. Call `set(target)` and read `value` on every frame.
  */
 export class Spring {
-  constructor(value = 0, { stiffness = 170, damping = 18, mass = 1 } = {}) {
+  constructor(value = 0, { stiffness = 220, damping = 22, mass = 1, precision = 0.0005 } = {}) {
     this.value = value;
     this.target = value;
     this.velocity = 0;
-    Object.assign(this, { stiffness, damping, mass });
+    Object.assign(this, { stiffness, damping, mass, precision });
   }
   set(target) { this.target = target; }
   snap(value) { this.value = this.target = value; this.velocity = 0; }
   /** Advance by dt seconds. Returns true while the spring is still moving. */
   step(dt) {
-    // sub-step for stability on long frames
-    const steps = Math.ceil(dt / (1 / 120));
+    // sub-step for stability on long frames and high-refresh displays
+    const steps = Math.max(1, Math.ceil(dt / (1 / 180)));
     const h = dt / steps;
     for (let i = 0; i < steps; i++) {
       const force = -this.stiffness * (this.value - this.target) - this.damping * this.velocity;
       this.velocity += (force / this.mass) * h;
       this.value += this.velocity * h;
     }
-    const moving = Math.abs(this.velocity) > 0.001 || Math.abs(this.value - this.target) > 0.001;
+    const eps = this.precision;
+    const moving = Math.abs(this.velocity) > eps || Math.abs(this.value - this.target) > eps;
     if (!moving) this.snap(this.target);
     return moving;
   }
