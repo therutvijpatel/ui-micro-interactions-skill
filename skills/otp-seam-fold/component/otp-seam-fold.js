@@ -72,7 +72,7 @@ export function otpSeamFold(el, opts = {}) {
   const expected = opts.code ?? el.dataset.code ?? '482916';
   const target = opts.target ?? el.dataset.target ?? '+91 98••• ••821';
   const maxAttempts = +(opts.attempts ?? el.dataset.attempts ?? 3);
-  const checkDelay = +(opts.checkDelay ?? el.dataset.checkDelay ?? 920);
+  const checkDelay = +(opts.checkDelay ?? el.dataset.checkDelay ?? 1850);
   const resendSeconds = +(opts.resendSeconds ?? el.dataset.resendSeconds ?? 30);
   const verifyFn = opts.verify ?? (async (val) => val === expected);
   const uid = `otp-grad-${Math.random().toString(36).slice(2, 8)}`;
@@ -371,25 +371,25 @@ export function otpSeamFold(el, opts = {}) {
       }
 
       if (state === 'idle') {
-        const t = easeOutExpo(clamp(elapsed / 320));
+        const t = easeOutExpo(clamp(elapsed / 420));
         anim.split = lerp(snap.split, 8, t);
         anim.leftRot = lerp(snap.leftRot, 0, t);
         anim.rightRot = lerp(snap.rightRot, 0, t);
         anim.leftScaleY = lerp(snap.leftScaleY, 1, t);
         anim.rightScaleY = lerp(snap.rightScaleY, 1, t);
-        anim.halfOpacity = lerp(snap.halfOpacity, 1, clamp(elapsed / 120));
+        anim.halfOpacity = lerp(snap.halfOpacity, 1, clamp(elapsed / 160));
         anim.darkMix = lerp(snap.darkMix, 0, t);
-        anim.morphOpacity = lerp(snap.morphOpacity, 0, clamp(elapsed / 140));
-        anim.shadowOpacity = lerp(snap.shadowOpacity, 0, clamp(elapsed / 140));
+        anim.morphOpacity = lerp(snap.morphOpacity, 0, clamp(elapsed / 180));
+        anim.shadowOpacity = lerp(snap.shadowOpacity, 0, clamp(elapsed / 180));
         anim.windBow = lerp(snap.windBow, 0, t);
         anim.windScaleX = lerp(snap.windScaleX, 1, t);
         anim.windScaleY = lerp(snap.windScaleY, 1, t);
         anim.sceneX = lerp(snap.sceneX, 0, t);
         anim.sceneScale = lerp(snap.sceneScale, 1, t);
-        anim.dashOpacity = lerp(snap.dashOpacity, 1, clamp(elapsed / 220));
+        anim.dashOpacity = lerp(snap.dashOpacity, 1, clamp(elapsed / 280));
         anim.dashScale = lerp(snap.dashScale, 1, t);
-        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 120));
-        anim.bangOpacity = lerp(snap.bangOpacity, 0, clamp(elapsed / 140));
+        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 160));
+        anim.bangOpacity = lerp(snap.bangOpacity, 0, clamp(elapsed / 180));
         anim.bangY = lerp(snap.bangY, 10, t);
         anim.bangScale = lerp(snap.bangScale, 0.35, t);
         anim.foldT = lerp(snap.foldT, 0, t);
@@ -397,59 +397,59 @@ export function otpSeamFold(el, opts = {}) {
         anim.haloT = 0;
 
         const targetFocusOp = anim.focused && value.length < length ? 1 : 0;
-        anim.focusOpacity = lerp(anim.focusOpacity, targetFocusOp, clamp(dt * 14));
+        anim.focusOpacity = lerp(anim.focusOpacity, targetFocusOp, clamp(dt * 12));
         const movingFocus = stepFocusSpring(dt);
-        if (elapsed < 340 || movingFocus || Math.abs(anim.focusOpacity - targetFocusOp) > 0.01) {
+        if (elapsed < 440 || movingFocus || Math.abs(anim.focusOpacity - targetFocusOp) > 0.01) {
           keepRunning = true;
         }
       } else if (state === 'checking') {
         keepRunning = true;
-        // Phase A (0-260ms): staggered elastic hinge pull inward while inverting to black
-        const pull = easeOutExpo(clamp(elapsed / 220));
-        const tiltWave = Math.sin(clamp(elapsed / 260) * Math.PI);
-        const welded = elapsed >= 260;
+        // Phase A (0-480ms): unhurried staggered elastic hinge pull inward while inverting to black
+        const pull = easeOutExpo(clamp(elapsed / 420));
+        const tiltWave = Math.sin(clamp(elapsed / 480) * Math.PI);
+        const welded = elapsed >= 480;
 
         anim.split = lerp(snap.split, 0, pull);
-        anim.leftRot = welded ? 0 : 1.6 * tiltWave;
-        anim.rightRot = welded ? 0 : -5.2 * tiltWave;
-        anim.darkMix = lerp(snap.darkMix, 1, easeOutExpo(clamp(elapsed / 210)));
+        anim.leftRot = welded ? 0 : 2.0 * tiltWave;
+        anim.rightRot = welded ? 0 : -5.8 * tiltWave;
+        anim.darkMix = lerp(snap.darkMix, 1, easeOutExpo(clamp(elapsed / 400)));
         anim.leftScaleY = 1;
         anim.rightScaleY = 1;
 
-        // Instant zero-ghost handover to single seamless SVG capsule the exact frame halves sit level
+        // Clean zero-ghost handover to single seamless SVG capsule the exact frame halves sit level
         anim.morphOpacity = welded ? 1 : 0;
         anim.halfOpacity = welded ? 0 : 1;
         anim.shadowOpacity = welded ? 0.72 : 0;
 
-        // Phase B (260ms+): organic spring wind-up bow + horizontal coil
-        const wAmt = welded ? easeOutExpo(clamp((elapsed - 260) / 260)) : 0;
-        if (welded) anim.checkPhase += dt * 4.5;
+        // Phase B (480ms+): calm, weighty spring wind-up bow + horizontal coil
+        const wAmt = welded ? easeOutExpo(clamp((elapsed - 480) / 380)) : 0;
+        if (welded) anim.checkPhase += dt * 3.4;
         const coil = (1 - Math.cos(anim.checkPhase)) * 0.5;
-        anim.windBow = wAmt * (3.0 + coil * 4.6);
+        anim.windBow = wAmt * (3.2 + coil * 4.8);
         anim.windScaleX = lerp(1, 0.945, wAmt * coil);
         anim.windScaleY = lerp(1, 1.03, wAmt * coil);
 
         anim.sceneX = lerp(snap.sceneX, 0, pull);
         anim.sceneScale = lerp(snap.sceneScale, 1, pull);
-        anim.dashOpacity = lerp(snap.dashOpacity, 0, clamp(elapsed / 140));
-        anim.dashScale = lerp(snap.dashScale, 0.2, clamp(elapsed / 180));
-        anim.dotOpacity = lerp(snap.dotOpacity, 1, clamp((elapsed - 160) / 140));
-        anim.dotScale = welded ? 0.9 + coil * 0.35 : 0.6;
-        anim.bangOpacity = lerp(snap.bangOpacity, 0, clamp(elapsed / 100));
-        anim.focusOpacity = lerp(anim.focusOpacity, 0, clamp(dt * 18));
+        anim.dashOpacity = lerp(snap.dashOpacity, 0, clamp(elapsed / 240));
+        anim.dashScale = lerp(snap.dashScale, 0.2, clamp(elapsed / 280));
+        anim.dotOpacity = lerp(snap.dotOpacity, 1, clamp((elapsed - 300) / 240));
+        anim.dotScale = welded ? 0.9 + coil * 0.32 : 0.6;
+        anim.bangOpacity = lerp(snap.bangOpacity, 0, clamp(elapsed / 140));
+        anim.focusOpacity = lerp(anim.focusOpacity, 0, clamp(dt * 14));
         anim.foldT = 0;
         anim.colorSweep = 0;
       } else if (state === 'error') {
-        // Phase A (0-70ms): un-bow curved capsule straight, then instant zero-ghost swap back to two halves
-        const unbow = easeOutExpo(clamp(elapsed / 70));
-        const splitElapsed = Math.max(0, elapsed - 55);
-        const openT = easeOutBack(clamp(splitElapsed / 310));
-        const colorT = easeOutExpo(clamp(splitElapsed / 250));
-        const bangT = easeOutBack(clamp((splitElapsed - 40) / 300));
-        const shakeDecay = Math.exp(-splitElapsed / 120);
-        const shake = splitElapsed > 0 && splitElapsed < 500 ? Math.sin(splitElapsed * 0.044) * 7.5 * shakeDecay : 0;
-        const recoilWave = splitElapsed > 0 && splitElapsed < 360 ? Math.sin(clamp(splitElapsed / 320) * Math.PI) : 0;
-        const snapped = elapsed >= 65;
+        // Phase A (0-110ms): un-bow curved capsule straight, then clean swap back to two halves
+        const unbow = easeOutExpo(clamp(elapsed / 110));
+        const splitElapsed = Math.max(0, elapsed - 95);
+        const openT = easeOutBack(clamp(splitElapsed / 500));
+        const colorT = easeOutExpo(clamp(splitElapsed / 420));
+        const bangT = easeOutBack(clamp((splitElapsed - 80) / 460));
+        const shakeDecay = Math.exp(-splitElapsed / 180);
+        const shake = splitElapsed > 0 && splitElapsed < 680 ? Math.sin(splitElapsed * 0.032) * 7.5 * shakeDecay : 0;
+        const recoilWave = splitElapsed > 0 && splitElapsed < 480 ? Math.sin(clamp(splitElapsed / 460) * Math.PI) : 0;
+        const snapped = elapsed >= 105;
 
         anim.windBow = lerp(snap.windBow, 0, unbow);
         anim.windScaleX = lerp(snap.windScaleX, 1, unbow);
@@ -458,47 +458,47 @@ export function otpSeamFold(el, opts = {}) {
         anim.shadowOpacity = snapped ? 0 : lerp(snap.shadowOpacity, 0, unbow);
         anim.halfOpacity = snapped ? 1 : 0;
         anim.split = snapped ? lerp(0, 17, openT) : 0;
-        anim.leftRot = snapped ? -recoilWave * 1.8 : 0;
-        anim.rightRot = snapped ? recoilWave * 1.8 : 0;
+        anim.leftRot = snapped ? -recoilWave * 2.0 : 0;
+        anim.rightRot = snapped ? recoilWave * 2.0 : 0;
         anim.darkMix = snapped ? lerp(snap.darkMix, 0, colorT) : 1;
         anim.sceneX = shake;
         anim.sceneScale = 1;
         anim.dashOpacity = 0;
-        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 65));
-        anim.bangOpacity = snapped ? lerp(0, 1, clamp((splitElapsed - 30) / 140)) : 0;
-        anim.bangY = lerp(14, 0, bangT);
+        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 100));
+        anim.bangOpacity = snapped ? lerp(0, 1, clamp((splitElapsed - 60) / 220)) : 0;
+        anim.bangY = lerp(16, 0, bangT);
         anim.bangScale = lerp(0.32, 1, bangT);
         anim.focusOpacity = 0;
-        if (elapsed < 620) keepRunning = true;
+        if (elapsed < 820) keepRunning = true;
       } else if (state === 'success') {
-        // Continuous physical fold: unified curved black bar -> emerald checkmark + liquid color sweep + halo
-        const lockT = easeOutExpo(clamp(elapsed / 90));
-        const foldRaw = clamp((elapsed - 30) / 420);
+        // Luxurious continuous fold: curved black bar -> emerald checkmark + liquid sweep + soft halo
+        const lockT = easeOutExpo(clamp(elapsed / 160));
+        const foldRaw = clamp((elapsed - 80) / 760);
         const foldE = easeFold(foldRaw);
-        const sweepE = easeOutExpo(clamp((elapsed - 120) / 400));
-        const haloRaw = clamp((elapsed - 260) / 620);
+        const sweepE = easeOutExpo(clamp((elapsed - 220) / 680));
+        const haloRaw = clamp((elapsed - 520) / 920);
 
         anim.morphOpacity = 1;
         anim.halfOpacity = 0;
-        anim.shadowOpacity = lerp(snap.shadowOpacity, 0, clamp(elapsed / 180));
+        anim.shadowOpacity = lerp(snap.shadowOpacity, 0, clamp(elapsed / 320));
         anim.darkMix = 1;
         anim.windBow = lerp(snap.windBow, 0, lockT);
         anim.windScaleX = lerp(snap.windScaleX, 1, lockT);
         anim.windScaleY = lerp(snap.windScaleY, 1, lockT);
         anim.sceneX = 0;
         anim.dashOpacity = 0;
-        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 110));
+        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 180));
         anim.bangOpacity = 0;
         anim.focusOpacity = 0;
 
         // Subtle celebratory overshoot pop right as the checkmark locks in
-        const pop = elapsed > 360 ? Math.sin(clamp((elapsed - 360) / 260) * Math.PI) * 0.08 : 0;
+        const pop = elapsed > 660 ? Math.sin(clamp((elapsed - 660) / 360) * Math.PI) * 0.07 : 0;
         anim.foldT = foldE;
         anim.colorSweep = sweepE;
         anim.haloT = haloRaw;
         anim.sceneScale = 1 + pop;
         applyFrame();
-        if (elapsed < 940) {
+        if (elapsed < 1520) {
           rafId = requestAnimationFrame(tick);
           return;
         }
@@ -566,8 +566,8 @@ export function otpSeamFold(el, opts = {}) {
 
   const runVerify = async (code) => {
     const token = ++checkToken;
-    // Brief 65ms beat so the user clearly sees the 6th digit pop before the halves fuse
-    await new Promise((r) => setTimeout(r, reducedMotion() ? 0 : 65));
+    // Brief 220ms beat so the user clearly sees the 6th digit pop before the halves fuse
+    await new Promise((r) => setTimeout(r, reducedMotion() ? 0 : 220));
     if (token !== checkToken) return;
 
     setState('checking');
@@ -701,7 +701,7 @@ export function otpSeamFold(el, opts = {}) {
     } catch {
       // Clipboard API may be unavailable; demo fallback types expected code.
     }
-    enterCode(expected, 85);
+    enterCode(expected, 130);
   });
 
   resendBtn.addEventListener('click', () => {

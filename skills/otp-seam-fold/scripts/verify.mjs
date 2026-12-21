@@ -55,7 +55,7 @@ try {
 
   // 1. Typing wrong code triggers checking -> error with red "!"
   await page.click('#try-err');
-  await wait(780);
+  await wait(1280);
   const checkingState = await page.getAttribute('#otp', 'data-state');
   check('OTP enters checking state after 6th digit', checkingState === 'checking', checkingState);
 
@@ -67,63 +67,59 @@ try {
   });
   const stageBox = await page.locator('#stage').boundingBox();
   const scratch = '/Users/rutvijpatel/.gemini/antigravity-cli/brain/5c886ba2-4939-45a9-ab26-c86cb68c1127/scratch';
-  await page.screenshot({ path: join(scratch, 'otp_m0_hinge.png'), clip: stageBox });
-  await wait(240);
+  await page.screenshot({ path: join(scratch, 'otp_slow_hinge.png'), clip: stageBox });
+  await wait(650);
   await page.screenshot({ path: join(OUT, 'state-checking.png'), clip: stageBox });
-  await page.screenshot({ path: join(scratch, 'otp_m1_windup.png'), clip: stageBox });
+  await page.screenshot({ path: join(scratch, 'otp_slow_windup.png'), clip: stageBox });
 
-  await wait(800);
+  await wait(1850);
   const errState = await page.getAttribute('#otp', 'data-state');
   const errText = await page.locator('.otp-fold__status').textContent();
   check('OTP splits seam on wrong code', errState === 'error', errText);
   await page.screenshot({ path: join(OUT, 'state-error.png'), clip: stageBox });
-  await page.screenshot({ path: join(scratch, 'otp_m2_error.png'), clip: stageBox });
 
   // 2. Typing new digit clears error & keeps strikethrough previous attempt
   await page.locator('.otp-fold__input').focus();
   await page.keyboard.type('4');
-  await wait(180);
+  await wait(240);
   const retryState = await page.getAttribute('#otp', 'data-state');
   const retryHtml = await page.locator('.otp-fold__status').innerHTML();
   check('Retyping clears error and shows previous attempt', retryState === 'idle' && retryHtml.includes('<s>482-961</s>'), retryHtml);
 
   // 3. Entering right code folds seam into green checkmark
   await page.click('#reset');
-  await wait(150);
+  await wait(200);
   await page.click('#try-ok');
-  await wait(1780);
-  await page.screenshot({ path: join(scratch, 'otp_m3_midfold.png'), clip: stageBox });
-  await wait(180);
-  await page.screenshot({ path: join(scratch, 'otp_m4_sweep.png'), clip: stageBox });
-  await wait(650);
+  await wait(3350);
+  await page.screenshot({ path: join(scratch, 'otp_slow_midfold.png'), clip: stageBox });
+  await wait(1400);
   const okState = await page.getAttribute('#otp', 'data-state');
   check('Right code folds into verified checkmark', okState === 'success', okState);
   await page.screenshot({ path: join(OUT, 'state-success.png'), clip: stageBox });
   await page.screenshot({ path: join(OUT, 'preview.png'), clip: stageBox });
-  await page.screenshot({ path: join(scratch, 'otp_m5_verified.png'), clip: stageBox });
 
   // 4. Paste with hyphen/spaces works
   await page.click('#reset');
-  await wait(120);
+  await wait(150);
   await page.locator('.otp-fold__input').evaluate((el) => {
     const dt = new DataTransfer();
     dt.setData('text/plain', 'Code: 482-916');
     el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   });
-  await wait(1400);
+  await wait(2400);
   check('Paste strips non-digits and verifies', (await page.getAttribute('#otp', 'data-state')) === 'success');
 
   // 5. Reduced motion still reaches success state
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.click('#reset');
   await page.click('#try-ok');
-  await wait(1800);
+  await wait(3200);
   check('Reduced motion still verifies', (await page.getAttribute('#otp', 'data-state')) === 'success');
 
   // 6. Record clean animated GIF showing wrong code -> red "!" -> right code -> green checkmark
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.click('#reset');
-  await wait(250);
+  await wait(300);
 
   const client = await page.context().newCDPSession(page);
   const frames = [];
@@ -135,13 +131,13 @@ try {
     try { await client.send('Page.screencastFrameAck', { sessionId }); } catch {}
   });
   await client.send('Page.startScreencast', { format: 'png', maxWidth: 900, maxHeight: 820, everyNthFrame: 1 });
-  await wait(180);
+  await wait(200);
   await page.click('#try-err');
-  await wait(2300);
+  await wait(4100);
   await page.click('#try-ok');
-  await wait(2550);
+  await wait(4700);
   await client.send('Page.stopScreencast');
-  await wait(120);
+  await wait(150);
 
   if (frames.length > 4) {
     const fps = 25;

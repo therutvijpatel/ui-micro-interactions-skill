@@ -77,7 +77,7 @@
 .otp-fold[data-state='success'] .otp-fold__head-group--done {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition-delay: 240ms;
+  transition-delay: 520ms;
 }
 
 .otp-fold__title {
@@ -431,7 +431,7 @@
   opacity: 1;
   transform: translate3d(0, 0, 0);
   pointer-events: auto;
-  transition-delay: 280ms;
+  transition-delay: 720ms;
 }
 
 .otp-fold__sr {
