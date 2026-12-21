@@ -2,11 +2,301 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=./demo/">
-  <title>UI Micro-interactions · Live Demo</title>
-  <link rel="canonical" href="./demo/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI UX Skill</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    :root {
+      --bg: #0a0a0c;
+      --surface: #141519;
+      --surface-2: #1c1d23;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f5;
+      --muted: #8f919c;
+      --accent: #ff5a1f;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(1100px 560px at 78% -12%, rgba(255, 90, 31, 0.12), transparent 60%),
+        radial-gradient(800px 420px at 12% 10%, rgba(255, 255, 255, 0.04), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 72px 28px 96px;
+    }
+    header {
+      max-width: 680px;
+      margin-bottom: 52px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    h1 {
+      margin: 14px 0 14px;
+      font-size: clamp(40px, 6vw, 64px);
+      font-weight: 780;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.55;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: #c9cad3;
+      font-size: 12.5px;
+      font-weight: 550;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+      gap: 22px;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01)), var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), 0 24px 50px -30px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+      transition: transform 280ms var(--ease), box-shadow 280ms var(--ease);
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: inset 0 0 0 1px var(--line-strong), 0 32px 64px -28px rgba(0, 0, 0, 0.9);
+    }
+    .preview {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      margin: 14px 14px 0;
+      border-radius: 18px;
+      background: #0f1013;
+      box-shadow: inset 0 0 0 1px var(--line);
+      overflow: hidden;
+    }
+    .preview--light {
+      background: #ebebef;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    .preview--light img {
+      object-fit: contain;
+    }
+    .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 420ms var(--ease);
+    }
+    .preview--zoom img {
+      transform: scale(1.42);
+      transform-origin: center 62%;
+    }
+    .card:hover .preview img {
+      transform: scale(1.03);
+    }
+    .card:hover .preview--zoom img {
+      transform: scale(1.46);
+    }
+    .badge {
+      display: inline-block;
+      margin-bottom: 8px;
+      color: var(--accent);
+      font: 700 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 22px 22px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 720;
+      letter-spacing: -0.02em;
+    }
+    .card p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .tag {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font: 500 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 22px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 650;
+      transition: transform 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn--primary {
+      background: #f4f4f5;
+      color: #0a0a0c;
+    }
+    .btn--primary:hover { background: #ffffff; }
+    .btn--ghost {
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--text);
+    }
+    .btn--ghost:hover { background: #262830; }
+    .source {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 12px;
+      text-decoration: none;
+    }
+    .source:hover { color: var(--text); }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--text); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
 </head>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0d;color:#f4f4f5;font-family:system-ui,sans-serif">
-  <p>Redirecting to <a href="./demo/" style="color:#ff5a1f">live demo</a>…</p>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">Living library</div>
+      <h1>UI UX Skill</h1>
+      <p>A growing collection of high-craft interaction skills, live demos, and dependency-free reference components curated from design inspiration reels.</p>
+      <div class="meta">
+        <span class="pill">2 skills</span>
+        <span class="pill">11 interactive demos</span>
+        <span class="pill">Zero dependencies</span>
+        <span class="pill">Reduced-motion safe</span>
+      </div>
+    </header>
+
+    <section class="grid">
+      <!-- 01 · Micro-interactions -->
+      <article class="card">
+        <div class="preview preview--zoom">
+          <img src="./skills/micro-interactions/docs/gifs/04-tab-pill-glide.gif" alt="Micro-interactions preview: gliding tab pill">
+        </div>
+        <div class="body">
+          <span class="badge">01 · 10 components</span>
+          <h2>Micro-interactions</h2>
+          <p>Toggle Squash, Hold to Confirm, Magnetic Button, Tab Pill Glide, Skeleton Handoff, Button to Progress, Origin-Aware Menu, Search Expand, Velocity Tilt, and Liquid Heart.</p>
+          <div class="tags">
+            <span class="tag">springs</span>
+            <span class="tag">clip-path</span>
+            <span class="tag">zero-CLS</span>
+            <span class="tag">23 checks</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn--primary" href="./skills/micro-interactions/demo/">Open demo →</a>
+            <a class="btn btn--ghost" href="https://github.com/therutvijpatel/ui-micro-interactions-skill/blob/main/skills/micro-interactions/SKILL.md">SKILL.md</a>
+            <a class="source" href="https://www.instagram.com/reel/DhIwKPMp4m1/">@waithowstudio</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- 02 · OTP Seam Fold -->
+      <article class="card">
+        <div class="preview preview--light">
+          <img src="./skills/otp-seam-fold/docs/otp-seam-fold.gif" alt="OTP Seam Fold preview: wrong code seam split and right code checkmark fold">
+        </div>
+        <div class="body">
+          <span class="badge">02 · 1 component</span>
+          <h2>OTP Seam Fold</h2>
+          <p>Minimal monochrome 6-digit verification flow. Halves wind up while checking, split wide with a red <code>!</code> on error, and fold at the centre dash into a green checkmark on success.</p>
+          <div class="tags">
+            <span class="tag">one-time-code</span>
+            <span class="tag">3D fold</span>
+            <span class="tag">light + dark</span>
+            <span class="tag">paste</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn--primary" href="./skills/otp-seam-fold/demo/">Open demo →</a>
+            <a class="btn btn--ghost" href="https://github.com/therutvijpatel/ui-micro-interactions-skill/blob/main/skills/otp-seam-fold/SKILL.md">SKILL.md</a>
+            <a class="source" href="https://www.instagram.com/reel/Dg_H8NTvEF4/">@starloom.in</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      <span>Every skill lives under <code>skills/&lt;name&gt;/</code> with its own <code>SKILL.md</code>, component, demo, and verification script.</span>
+      <a href="https://github.com/therutvijpatel/ui-micro-interactions-skill">View on GitHub ↗</a>
+    </footer>
+  </main>
 </body>
 </html>

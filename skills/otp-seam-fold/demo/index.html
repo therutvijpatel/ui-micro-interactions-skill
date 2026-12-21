@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OTP Seam Fold · UI UX Skill</title>
+  <link rel="stylesheet" href="../component/otp-seam-fold.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      background:
+        radial-gradient(900px 500px at 50% -10%, rgba(255, 90, 31, 0.08), transparent 65%),
+        #0b0b0d;
+      color: #f4f4f5;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 24px 0;
+    }
+    .back {
+      color: #8d8f98;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+    .back:hover { color: #f4f4f5; }
+    .theme-btn {
+      padding: 7px 14px;
+      border: 0;
+      border-radius: 999px;
+      background: #1b1c22;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+      color: #d4d4d8;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn:hover { background: #262830; color: #fff; }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 36px 24px 56px;
+    }
+    header {
+      text-align: center;
+      max-width: 520px;
+    }
+    .eyebrow {
+      color: #ff5a1f;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 10px 0 8px;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+    header p {
+      margin: 0;
+      color: #8d8f98;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .stage {
+      display: grid;
+      place-items: center;
+      width: min(100%, 540px);
+      min-height: 390px;
+      padding: 40px 24px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, #f3f3f6 0%, #e5e5ea 100%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 30px 70px -30px rgba(0, 0, 0, 0.8);
+      transition: background 240ms ease;
+    }
+    .stage.is-dark {
+      background:
+        radial-gradient(circle at 50% 100%, rgba(255, 255, 255, 0.04), transparent 60%),
+        #0f1013;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 70px -30px rgba(0, 0, 0, 0.9);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .ctrl {
+      padding: 9px 16px;
+      border: 0;
+      border-radius: 999px;
+      background: #1b1c22;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+      color: #f4f4f5;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 150ms ease, transform 120ms ease;
+    }
+    .ctrl:hover { background: #272832; }
+    .ctrl:active { transform: scale(0.97); }
+    .ctrl--ok { color: #4ade80; }
+    .ctrl--err { color: #fb7185; }
+
+    footer {
+      text-align: center;
+      padding: 0 24px 28px;
+      color: #71717a;
+      font-size: 12.5px;
+    }
+    footer code { color: #d4d4d8; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back" href="../../../">← UI UX Skill</a>
+    <button class="theme-btn" id="theme-toggle" type="button">Dark card</button>
+  </div>
+
+  <main>
+    <header>
+      <div class="eyebrow">UI UX Skill · 02 · otp-seam-fold</div>
+      <h1>OTP Seam Fold</h1>
+      <p>Type or paste a 6-digit code. Right code (<code>482916</code>) folds into a green checkmark; wrong code splits the seam with a red <code>!</code>.</p>
+    </header>
+
+    <div class="stage" id="stage">
+      <div id="otp"></div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl ctrl--ok" id="try-ok" type="button">Try right code (482916)</button>
+      <button class="ctrl ctrl--err" id="try-err" type="button">Try wrong code (482961)</button>
+      <button class="ctrl" id="reset" type="button">Reset</button>
+    </div>
+  </main>
+
+  <footer>Component: <code>skills/otp-seam-fold/component/</code> · Zero dependencies · Supports paste &amp; SMS autofill</footer>
+
+  <script type="module">
+    import { otpSeamFold } from '../component/otp-seam-fold.js';
+
+    const otp = otpSeamFold(document.getElementById('otp'), {
+      code: '482916',
+      target: '+91 98••• ••821',
+      onContinue: () => otp.reset(),
+    });
+
+    const stage = document.getElementById('stage');
+    const themeBtn = document.getElementById('theme-toggle');
+    let dark = false;
+    themeBtn.addEventListener('click', () => {
+      dark = !dark;
+      stage.classList.toggle('is-dark', dark);
+      otp.setTheme(dark ? 'dark' : 'light');
+      themeBtn.textContent = dark ? 'Light card' : 'Dark card';
+    });
+
+    document.getElementById('try-ok').addEventListener('click', () => otp.enterCode('482916', 90));
+    document.getElementById('try-err').addEventListener('click', () => otp.enterCode('482961', 90));
+    document.getElementById('reset').addEventListener('click', () => otp.reset());
+  </script>
+</body>
+</html>

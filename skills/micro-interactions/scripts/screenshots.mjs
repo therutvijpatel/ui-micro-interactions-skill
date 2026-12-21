@@ -8,7 +8,7 @@
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:5173/demo/index.html';
+const BASE = process.env.BASE_URL ?? 'http://localhost:5173/skills/micro-interactions/demo/index.html';
 const OUT = new URL('../docs/screenshots/', import.meta.url).pathname;
 const CHROME = process.env.CHROME_PATH ?? [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',

@@ -1,0 +1,561 @@
+/* OTP Seam Fold
+   Minimal monochrome 6-digit OTP verification where the two joined halves
+   wind up while checking, split apart with a red "!" on error, or fold at the
+   centre dash and pour digits into a green checkmark on success. */
+
+.otp-fold {
+  --otp-bg: #ffffff;
+  --otp-ink: #0c0c0f;
+  --otp-muted: #6e6e77;
+  --otp-pill-bg: #f1f1f4;
+  --otp-pill-ring: rgba(12, 12, 15, 0.08);
+  --otp-pill-active-bg: #0c0c0f;
+  --otp-pill-active-ink: #ffffff;
+  --otp-dash: rgba(12, 12, 15, 0.35);
+  --otp-success: #16a34a;
+  --otp-success-glow: rgba(22, 163, 74, 0.24);
+  --otp-danger: #e11d48;
+  --otp-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.16), 0 2px 10px -2px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(12, 12, 15, 0.06);
+  --otp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --otp-ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --otp-ease-fold: cubic-bezier(0.55, 0.02, 0.2, 1);
+
+  position: relative;
+  width: min(100%, 380px);
+  padding: 36px 28px 28px;
+  border-radius: 30px;
+  background: var(--otp-bg);
+  color: var(--otp-ink);
+  box-shadow: var(--otp-shadow);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+.otp-fold[data-theme='dark'] {
+  --otp-bg: #141418;
+  --otp-ink: #f5f5f7;
+  --otp-muted: #8e8e98;
+  --otp-pill-bg: #1f2026;
+  --otp-pill-ring: rgba(255, 255, 255, 0.09);
+  --otp-pill-active-bg: #f5f5f7;
+  --otp-pill-active-ink: #0d0d10;
+  --otp-dash: rgba(255, 255, 255, 0.38);
+  --otp-success: #22c55e;
+  --otp-success-glow: rgba(34, 197, 94, 0.28);
+  --otp-danger: #ff3b5c;
+  --otp-shadow: 0 28px 70px -20px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Header crossfade */
+.otp-fold__header {
+  position: relative;
+  display: grid;
+  min-height: 70px;
+  margin-bottom: 24px;
+}
+.otp-fold__head-group {
+  grid-area: 1 / 1;
+  transition: opacity 240ms var(--otp-ease-out), translate 320ms var(--otp-ease-out);
+}
+.otp-fold__head-group--done {
+  opacity: 0;
+  translate: 0 10px;
+  pointer-events: none;
+}
+.otp-fold[data-state='success'] .otp-fold__head-group--idle {
+  opacity: 0;
+  translate: 0 -10px;
+  pointer-events: none;
+}
+.otp-fold[data-state='success'] .otp-fold__head-group--done {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: 280ms;
+}
+
+.otp-fold__title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+.otp-fold__sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--otp-muted);
+}
+.otp-fold__target {
+  display: block;
+  margin-top: 2px;
+  color: var(--otp-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stage: holds the input, two pill halves, centre seam & checkmark */
+.otp-fold__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 82px;
+  perspective: 720px;
+  cursor: text;
+}
+
+/* Real accessible input overlaid on top of the visual pills */
+.otp-fold__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px; /* avoids iOS zoom */
+  letter-spacing: 0.4em;
+  z-index: 4;
+  cursor: text;
+  outline: none;
+}
+.otp-fold__input:focus-visible + .otp-fold__row .otp-fold__half--focused {
+  box-shadow: 0 0 0 2px var(--otp-bg), 0 0 0 3.5px color-mix(in srgb, var(--otp-ink) 32%, transparent);
+}
+.otp-fold[data-state='checking'] .otp-fold__input,
+.otp-fold[data-state='success'] .otp-fold__input {
+  pointer-events: none;
+}
+
+/* Pill row */
+.otp-fold__row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transform-style: preserve-3d;
+  transition: gap 360ms var(--otp-ease-spring);
+}
+.otp-fold[data-state='checking'] .otp-fold__row {
+  gap: 0px;
+  animation: otp-windup 880ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.otp-fold[data-state='error'] .otp-fold__row {
+  gap: 28px;
+  animation: otp-shake 380ms var(--otp-ease-out);
+}
+.otp-fold[data-state='success'] .otp-fold__row {
+  gap: 0px;
+  pointer-events: none;
+}
+
+/* Two pill halves */
+.otp-fold__half {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 132px;
+  height: 54px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--otp-pill-bg);
+  color: var(--otp-ink);
+  box-shadow: inset 0 0 0 1px var(--otp-pill-ring);
+  transform-style: preserve-3d;
+  will-change: transform, background-color, border-radius;
+  transition:
+    transform 360ms var(--otp-ease-fold),
+    width 320ms var(--otp-ease-fold),
+    height 320ms var(--otp-ease-fold),
+    border-radius 280ms var(--otp-ease-out),
+    background-color 260ms var(--otp-ease-out),
+    color 220ms var(--otp-ease-out),
+    opacity 220ms var(--otp-ease-out),
+    box-shadow 260ms var(--otp-ease-out);
+}
+.otp-fold__half--left { transform-origin: right center; }
+.otp-fold__half--right { transform-origin: left center; }
+
+/* Checking: invert to ONE seamless black pill & bend gently inward at the seam */
+.otp-fold[data-state='checking'] .otp-fold__half {
+  background: var(--otp-pill-active-bg);
+  color: var(--otp-pill-active-ink);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.48);
+}
+.otp-fold[data-state='checking'] .otp-fold__half--left {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  transform: rotateY(10deg) scaleX(0.99);
+}
+.otp-fold[data-state='checking'] .otp-fold__half--right {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  transform: rotateY(-10deg) scaleX(0.99);
+}
+
+/* Error: keep readable light halves with subtle danger edge */
+.otp-fold[data-state='error'] .otp-fold__half {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--otp-danger) 28%, transparent);
+}
+
+/* Success: fold both halves sharply at the dash into the checkmark silhouette */
+.otp-fold[data-state='success'] .otp-fold__half {
+  background: var(--otp-success);
+  color: transparent;
+  box-shadow: none;
+  height: 10px;
+  opacity: 0;
+  transition:
+    transform 360ms var(--otp-ease-fold),
+    height 260ms var(--otp-ease-fold),
+    background-color 220ms var(--otp-ease-out) 60ms,
+    opacity 160ms var(--otp-ease-out) 220ms;
+}
+.otp-fold[data-state='success'] .otp-fold__half--left {
+  width: 34px;
+  transform: translate(11px, 16px) rotate(45deg);
+}
+.otp-fold[data-state='success'] .otp-fold__half--right {
+  width: 58px;
+  transform: translate(-11px, 16px) rotate(-45deg);
+}
+
+/* Individual digits */
+.otp-fold__slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  font-size: 23px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.otp-fold__char {
+  display: block;
+  transition:
+    transform 240ms var(--otp-ease-spring),
+    opacity 180ms var(--otp-ease-out);
+}
+.otp-fold__char.is-empty {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--otp-dash);
+  opacity: 0.45;
+  transform: scale(1);
+}
+.otp-fold__char.is-pop {
+  animation: otp-digit-pop 240ms var(--otp-ease-spring);
+}
+.otp-fold__slot.is-caret::after {
+  content: '';
+  position: absolute;
+  width: 1.5px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--otp-ink);
+  opacity: 0;
+  animation: otp-caret 1s steps(1) infinite;
+}
+.otp-fold__input:focus ~ .otp-fold__row .otp-fold__slot.is-caret::after {
+  opacity: 1;
+}
+.otp-fold[data-state='checking'] .otp-fold__slot.is-caret::after,
+.otp-fold[data-state='success'] .otp-fold__slot.is-caret::after {
+  opacity: 0;
+}
+
+/* Digits pour into the centre seam when verified */
+.otp-fold[data-state='success'] .otp-fold__half--left .otp-fold__char {
+  transform: translateX(48px) scale(0.35);
+  opacity: 0;
+  transition: transform 240ms var(--otp-ease-fold), opacity 140ms linear;
+}
+.otp-fold[data-state='success'] .otp-fold__half--right .otp-fold__char {
+  transform: translateX(-48px) scale(0.35);
+  opacity: 0;
+  transition: transform 240ms var(--otp-ease-fold), opacity 140ms linear;
+}
+
+/* Centre seam indicator: dash -> pulsing dot -> red "!" */
+.otp-fold__seam {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 28px;
+  flex: none;
+  z-index: 3;
+  transition:
+    width 320ms var(--otp-ease-spring),
+    height 260ms var(--otp-ease-out),
+    background-color 240ms var(--otp-ease-out);
+}
+.otp-fold[data-state='checking'] .otp-fold__seam {
+  width: 16px;
+  height: 54px;
+  margin-inline: -3px;
+  background: var(--otp-pill-active-bg);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.48);
+}
+.otp-fold[data-state='error'] .otp-fold__seam {
+  width: 14px;
+}
+.otp-fold__dash {
+  width: 10px;
+  height: 2px;
+  border-radius: 99px;
+  background: var(--otp-dash);
+  transition:
+    width 240ms var(--otp-ease-spring),
+    height 240ms var(--otp-ease-spring),
+    background-color 220ms var(--otp-ease-out),
+    opacity 160ms var(--otp-ease-out),
+    scale 240ms var(--otp-ease-spring);
+}
+.otp-fold[data-state='checking'] .otp-fold__dash {
+  width: 5px;
+  height: 5px;
+  background: var(--otp-pill-active-ink);
+  animation: otp-dot-pulse 780ms ease-in-out infinite;
+}
+.otp-fold[data-state='error'] .otp-fold__dash,
+.otp-fold[data-state='success'] .otp-fold__dash {
+  opacity: 0;
+  scale: 0.2;
+}
+
+.otp-fold__bang {
+  position: absolute;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--otp-danger);
+  opacity: 0;
+  transform: translateY(10px) scale(0.3);
+  transition:
+    opacity 180ms var(--otp-ease-out),
+    transform 340ms var(--otp-ease-spring);
+}
+.otp-fold[data-state='error'] .otp-fold__bang {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition-delay: 90ms;
+}
+
+/* Green checkmark drawn right at the folded hinge */
+.otp-fold__check {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 180ms var(--otp-ease-out), transform 380ms var(--otp-ease-spring);
+}
+.otp-fold__check::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--otp-success-glow);
+  opacity: 0;
+  transform: scale(0.4);
+}
+.otp-fold__check svg {
+  width: 68px;
+  height: 68px;
+  overflow: visible;
+}
+.otp-fold__check path {
+  fill: none;
+  stroke: var(--otp-success);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 78;
+  stroke-dashoffset: 78;
+  transition: stroke-dashoffset 420ms var(--otp-ease-out);
+}
+.otp-fold[data-state='success'] .otp-fold__check {
+  opacity: 1;
+  transform: scale(1);
+  transition-delay: 140ms;
+}
+.otp-fold[data-state='success'] .otp-fold__check path {
+  stroke-dashoffset: 0;
+  transition-delay: 180ms;
+}
+.otp-fold[data-state='success'] .otp-fold__check::before {
+  animation: otp-halo 680ms var(--otp-ease-out) 200ms forwards;
+}
+
+/* Status line */
+.otp-fold__status {
+  min-height: 20px;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--otp-muted);
+  transition: color 200ms var(--otp-ease-out), opacity 180ms var(--otp-ease-out);
+}
+.otp-fold__status.is-error {
+  color: var(--otp-danger);
+}
+.otp-fold__status s {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+  margin-right: 4px;
+}
+
+/* Footer actions vs Continue pill */
+.otp-fold__footer {
+  position: relative;
+  display: grid;
+  margin-top: 22px;
+  min-height: 46px;
+}
+.otp-fold__actions {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: opacity 220ms var(--otp-ease-out), translate 260ms var(--otp-ease-out);
+}
+.otp-fold[data-state='checking'] .otp-fold__actions {
+  opacity: 0.38;
+  pointer-events: none;
+}
+.otp-fold[data-state='success'] .otp-fold__actions {
+  opacity: 0;
+  translate: 0 -8px;
+  pointer-events: none;
+}
+
+.otp-fold__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--otp-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: opacity 150ms var(--otp-ease-out), background-color 150ms var(--otp-ease-out);
+}
+.otp-fold__link:hover:not(:disabled) {
+  background: var(--otp-pill-bg);
+}
+.otp-fold__link:disabled {
+  color: var(--otp-muted);
+  cursor: default;
+}
+.otp-fold__link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--otp-bg), 0 0 0 4px color-mix(in srgb, var(--otp-ink) 40%, transparent);
+}
+
+.otp-fold__continue {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--otp-pill-active-bg);
+  color: var(--otp-pill-active-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  translate: 0 12px;
+  pointer-events: none;
+  transition:
+    opacity 260ms var(--otp-ease-out),
+    translate 380ms var(--otp-ease-spring),
+    scale 140ms var(--otp-ease-out);
+}
+.otp-fold__continue:active { scale: 0.975; }
+.otp-fold__continue:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--otp-bg), 0 0 0 4px color-mix(in srgb, var(--otp-ink) 40%, transparent);
+}
+.otp-fold[data-state='success'] .otp-fold__continue {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition-delay: 320ms;
+}
+
+.otp-fold__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes otp-digit-pop {
+  0% { transform: scale(0.58) translateY(5px); opacity: 0.4; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes otp-caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes otp-windup {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50% { transform: scaleX(0.955) scaleY(1.03); }
+}
+@keyframes otp-dot-pulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+@keyframes otp-shake {
+  18% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  64% { transform: translateX(-3px); }
+  84% { transform: translateX(1.5px); }
+  100% { transform: translateX(0); }
+}
+@keyframes otp-halo {
+  0% { opacity: 0.8; transform: scale(0.45); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-fold *, .otp-fold *::before, .otp-fold *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  .otp-fold[data-state='checking'] .otp-fold__half--left,
+  .otp-fold[data-state='checking'] .otp-fold__half--right {
+    transform: none;
+  }
+  .otp-fold[data-state='success'] .otp-fold__half {
+    opacity: 0;
+    transform: none;
+  }
+}

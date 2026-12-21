@@ -1,112 +1,92 @@
-# UI Micro-interactions — a Claude skill + 10 components
+# UI UX Skill
 
-> AI builds working interfaces in seconds — but it almost never gives you the
-> micro-interactions that make a product feel expensive.
+A curated, growing collection of UI/UX skills, interactive demos, and dependency-free reference components distilled from real design reels.
 
-This repo is both:
+**Live Demo Hub:** https://therutvijpatel.github.io/ui-micro-interactions-skill/
 
-1. **A Claude skill** ([`SKILL.md`](SKILL.md)): when to use each interaction, the exact timings
-   and easing, accessibility and reduced-motion rules, a prompt pack and a QA checklist.
-2. **Ten production-quality reference components**: vanilla CSS + ES modules, **zero
-   dependencies**, keyboard accessible, respect `prefers-reduced-motion`, covered by an
-   end-to-end check script.
+## Skills inside this repo
 
-![Gallery](docs/screenshots/00-gallery.png)
+| # | Skill | Description | Live Demo | Source |
+|---|---|---|---|---|
+| 01 | [`micro-interactions`](skills/micro-interactions/SKILL.md) | 10 smooth, zero-dependency micro-interactions (Toggle Squash, Hold to Confirm, Magnetic Button, Tab Pill Glide, Skeleton Handoff, Button to Progress, Origin-Aware Menu, Search Expand, Velocity Tilt, Liquid Heart) + exact specs, prompt pack, and QA checklist. | [Open demo](https://therutvijpatel.github.io/ui-micro-interactions-skill/skills/micro-interactions/demo/) | [@waithowstudio](https://www.instagram.com/reel/DhIwKPMp4m1/) |
+| 02 | [`otp-seam-fold`](skills/otp-seam-fold/SKILL.md) | Minimal monochrome 6-digit OTP verification flow where two joined halves wind up while checking, split with a red `!` on wrong code (keeping digits readable), and fold at the centre dash into a green checkmark on success. | [Open demo](https://therutvijpatel.github.io/ui-micro-interactions-skill/skills/otp-seam-fold/demo/) | [@starloom.in](https://www.instagram.com/reel/Dg_H8NTvEF4/) |
 
-## The ten
+## Previews
+
+### 01 · Micro-interactions
+
+![Micro-interactions Gallery](skills/micro-interactions/docs/screenshots/00-gallery.png)
 
 | | |
 |---|---|
-| **01 · Toggle Squash** — stretches toward its destination on press, springs across, lands with a squash.<br>![Toggle Squash](docs/gifs/01-toggle-squash.gif) | **02 · Hold to Confirm** — destructive actions charge up while held; early release drains 3× faster.<br>![Hold to Confirm](docs/gifs/02-hold-to-confirm.gif) |
-| **03 · Magnetic Button** — leans toward the cursor inside a 70 px field; the label parallaxes.<br>![Magnetic Button](docs/gifs/03-magnetic-button.gif) | **04 · Tab Pill Glide** — one pill; the leading edge moves first so it stretches like liquid.<br>![Tab Pill Glide](docs/gifs/04-tab-pill-glide.gif) |
-| **05 · Skeleton Handoff** — skeletons drawn on the real boxes (zero layout shift), revealed in reading order.<br>![Skeleton Handoff](docs/gifs/05-skeleton-handoff.gif) | **06 · Button to Progress** — the button collapses into its own progress ring, then a success pill.<br>![Button to Progress](docs/gifs/06-button-to-progress.gif) |
-| **07 · Origin-Aware Menu** — scales out of the exact point that opened it, even after flipping to fit.<br>![Origin-Aware Menu](docs/gifs/07-origin-aware-menu.gif) | **08 · Search Expand** — the icon is the field; `/` opens it, Esc clears then closes.<br>![Search Expand](docs/gifs/08-search-expand.gif) |
-| **09 · Velocity Tilt** — tilt from drag *speed*, thrown home on a spring.<br>![Velocity Tilt](docs/gifs/09-velocity-tilt.gif) | **10 · Liquid Heart** — liquid pours into the heart, ring + particles burst, the count rolls.<br>![Liquid Heart](docs/gifs/10-liquid-heart.gif) |
+| **Toggle Squash**<br>![Toggle Squash](skills/micro-interactions/docs/gifs/01-toggle-squash.gif) | **Hold to Confirm**<br>![Hold to Confirm](skills/micro-interactions/docs/gifs/02-hold-to-confirm.gif) |
+| **Magnetic Button**<br>![Magnetic Button](skills/micro-interactions/docs/gifs/03-magnetic-button.gif) | **Tab Pill Glide**<br>![Tab Pill Glide](skills/micro-interactions/docs/gifs/04-tab-pill-glide.gif) |
+| **Skeleton Handoff**<br>![Skeleton Handoff](skills/micro-interactions/docs/gifs/05-skeleton-handoff.gif) | **Button to Progress**<br>![Button to Progress](skills/micro-interactions/docs/gifs/06-button-to-progress.gif) |
+| **Origin-Aware Menu**<br>![Origin-Aware Menu](skills/micro-interactions/docs/gifs/07-origin-aware-menu.gif) | **Search Expand**<br>![Search Expand](skills/micro-interactions/docs/gifs/08-search-expand.gif) |
+| **Velocity Tilt**<br>![Velocity Tilt](skills/micro-interactions/docs/gifs/09-velocity-tilt.gif) | **Liquid Heart**<br>![Liquid Heart](skills/micro-interactions/docs/gifs/10-liquid-heart.gif) |
 
-Each animation is a real Chrome recording of the live component in `demo/index.html` (captured
-with `npm run gifs`). Still mid-motion frames also live in `docs/screenshots/`.
+### 02 · OTP Seam Fold
 
-## Run the demo
+![OTP Seam Fold animation](skills/otp-seam-fold/docs/otp-seam-fold.gif)
 
-ES modules need http, not `file://`:
+| Checking | Wrong code | Verified |
+|---|---|---|
+| ![Checking state](skills/otp-seam-fold/docs/state-checking.png) | ![Error state](skills/otp-seam-fold/docs/state-error.png) | ![Verified state](skills/otp-seam-fold/docs/state-success.png) |
 
-```bash
-npm run dev        # python3 -m http.server 5173
-```
+## Run locally
 
-Open <http://localhost:5173/demo/>.
-
-## Use the components
-
-```html
-<link rel="stylesheet" href="components/index.css">
-
-<button class="mi-toggle" data-mi="toggle-squash" aria-label="Wi-Fi"></button>
-<button class="mi-hold" data-mi="hold-to-confirm" data-done-label="Deleted">Hold to delete</button>
-<button class="mi-heart" data-mi="liquid-heart" data-count="128"></button>
-
-<script type="module">
-  import { autoInit } from './components/index.js';
-  autoInit(); // initialises every [data-mi] element once
-</script>
-```
-
-Or import one at a time: `import { tabPillGlide } from './components/tab-pill-glide/tab-pill-glide.js'`.
-
-| Component | Init | Returns | Events |
-|---|---|---|---|
-| Toggle Squash | `toggleSquash(el)` | `{ checked }` | `mi:change` |
-| Hold to Confirm | `holdToConfirm(el, { duration, reset, doneLabel })` | `{ reset() }` | `mi:confirm` |
-| Magnetic Button | `magneticButton(el, { field, strength })` | `{ destroy() }` | — |
-| Tab Pill Glide | `tabPillGlide(el)` | `{ select(i), index }` | `mi:change` |
-| Skeleton Handoff | `skeletonHandoff(el)` | `{ ready(fill), loading(), set() }` | `mi:ready` |
-| Button to Progress | `buttonToProgress(el, { doneLabel, reset })` | `{ start() → { progress(p), success(), error() } }` | `mi:start` `mi:success` `mi:error` |
-| Origin-Aware Menu | `originAwareMenu(menuEl)` | `{ open(anchor), close(), bindTrigger(btn), bindContextMenu(area) }` | `mi:select` |
-| Search Expand | `searchExpand(el, { placeholder, shortcut })` | `{ open(), close(), value }` | `mi:toggle` `mi:search` |
-| Velocity Tilt | `velocityTilt(el, { maxTilt, sensitivity })` | `{ throw(vx, vy) }` | `mi:release` |
-| Liquid Heart | `liquidHeart(el, { count })` | `{ liked, count }` | `mi:change` |
-
-Re-theme everything from [`components/tokens.css`](components/tokens.css) (colours, durations,
-easing, including a real CSS `linear()` spring).
-
-## Install as a Claude skill
+ES modules require HTTP rather than `file://`:
 
 ```bash
-git clone <this repo> ~/.claude/skills/ui-micro-interactions
+npm run dev
 ```
 
-Claude then loads it whenever you build or polish a UI, or ask for transitions or
-"make it feel premium". You can also invoke it by name: *"use the ui-micro-interactions skill"*.
+Open <http://localhost:5173/> for the demo hub.
 
 ## Verify
 
 ```bash
-npm install          # playwright-core only — drives your installed Chrome
-npm run dev          # terminal 1
-npm run screenshots  # terminal 2: 23 behaviour checks + regenerates docs/screenshots
-npm run gifs         # records the 10 live component GIFs into docs/gifs (needs ffmpeg)
+npm install
+npm run dev                  # terminal 1
+npm run screenshots:micro    # 23 checks + screenshots for micro-interactions
+npm run gifs:micro           # regenerates the 10 animated GIFs (needs ffmpeg)
+npm run verify:otp           # checks + state screenshots + GIF for otp-seam-fold
 ```
 
-The checks cover the behaviours, not just the rendering: an early release must not
-confirm, the skeleton swap shifts layout by 0 px, the menu's `transform-origin` equals the
-click point, `/` focuses search, the tilt card springs home, and reduced motion still
-changes state. Set `CHROME_PATH` if Chrome isn't in a standard location.
+## Install as an agent skill
 
-## Structure
+Link the root router skill (`ui-ux-skill`) or any individual sub-skill under `skills/`:
 
-```
-SKILL.md                 the skill: rules, specs, prompt pack, QA checklist
-components/
-  tokens.css             timing, easing, colour tokens + reduced-motion collapse
-  utils.js               Spring solver, rAF loop, haptics, media-query helpers
-  index.css / index.js   everything at once + data-mi auto-init
-  <interaction>/         one folder per interaction: .css + .js
-demo/index.html          live gallery
-scripts/screenshots.mjs  e2e checks + README screenshots
-scripts/gifs.mjs         records animated GIFs for the README
-docs/screenshots/        generated still images
-docs/gifs/               generated component animations
+```bash
+# umbrella skill (routes to every sub-skill)
+ln -s "$(pwd)" ~/.claude/skills/ui-ux-skill
+
+# or individual skills
+ln -s "$(pwd)/skills/micro-interactions" ~/.claude/skills/micro-interactions
+ln -s "$(pwd)/skills/otp-seam-fold" ~/.claude/skills/otp-seam-fold
 ```
 
-The interaction list is inspired by a reel from @waithowstudio. All code, specs and prompts
-in this repo are original.
+## Repository layout
+
+```text
+SKILL.md                         root router skill (ui-ux-skill)
+index.html                       GitHub Pages demo hub
+demo/index.html                  redirect to skills/micro-interactions/demo/
+skills/
+  micro-interactions/
+    SKILL.md
+    components/                  tokens.css, utils.js, index.{css,js}, 10 interactions
+    demo/index.html
+    docs/                        screenshots/ + gifs/
+    scripts/                     screenshots.mjs + gifs.mjs
+  otp-seam-fold/
+    SKILL.md
+    component/                   otp-seam-fold.{css,js}
+    demo/index.html
+    docs/                        otp-seam-fold.gif + state screenshots
+    scripts/verify.mjs
+```
+
+## Adding a new reel
+
+Create `skills/<slug>/` with `SKILL.md`, dependency-free component files, `demo/index.html`, `docs/`, and a verification script, then add one entry to root `SKILL.md`, `index.html`, and `README.md`.

@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PORT = 5173;
-const BASE = process.env.BASE_URL ?? `http://localhost:${PORT}/demo/index.html?static=1`;
+const BASE = process.env.BASE_URL ?? `http://localhost:${PORT}/skills/micro-interactions/demo/index.html?static=1`;
 const OUT = new URL('../docs/gifs/', import.meta.url).pathname;
 const TMP = join(tmpdir(), `mi-gifs-${Date.now()}`);
 const CHROME = process.env.CHROME_PATH ?? [
@@ -31,17 +31,17 @@ mkdirSync(TMP, { recursive: true });
 let server = null;
 async function ensureServer() {
   try {
-    const res = await fetch(`http://localhost:${PORT}/demo/index.html`);
+    const res = await fetch(`http://localhost:${PORT}/skills/micro-interactions/demo/index.html`);
     if (res.ok) return;
   } catch {}
   server = spawn('python3', ['-m', 'http.server', String(PORT)], {
-    cwd: new URL('..', import.meta.url).pathname,
+    cwd: new URL('../../..', import.meta.url).pathname,
     stdio: 'ignore',
   });
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 100));
     try {
-      const res = await fetch(`http://localhost:${PORT}/demo/index.html`);
+      const res = await fetch(`http://localhost:${PORT}/skills/micro-interactions/demo/index.html`);
       if (res.ok) return;
     } catch {}
   }

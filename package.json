@@ -1,13 +1,14 @@
 {
-  "name": "ui-micro-interactions",
-  "version": "1.0.0",
+  "name": "ui-ux-skill",
+  "version": "2.0.0",
   "private": true,
-  "description": "10 dependency-free micro-interactions + a Claude skill that teaches when and how to use them.",
+  "description": "UI UX Skill — a growing library of agent skills, dependency-free components, and interactive demos curated from design reels.",
   "type": "module",
   "scripts": {
     "dev": "python3 -m http.server 5173",
-    "screenshots": "node scripts/screenshots.mjs",
-    "gifs": "node scripts/gifs.mjs"
+    "screenshots:micro": "node skills/micro-interactions/scripts/screenshots.mjs",
+    "gifs:micro": "node skills/micro-interactions/scripts/gifs.mjs",
+    "verify:otp": "node skills/otp-seam-fold/scripts/verify.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.49.0"
