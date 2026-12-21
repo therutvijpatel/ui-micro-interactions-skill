@@ -17,19 +17,20 @@ Reference implementation lives in `component/` (`otp-seam-fold.css` + `otp-seam-
    - Typing pops each digit in (`scale 0.58 → 1`, `240ms cubic-bezier(.22,1.12,.36,1)`).
    - Active empty slot shows a blinking hairline caret; the active half gets a soft `:focus-visible` ring.
 
-2. **Checking** (triggered automatically on the 6th digit)
-   - Both halves invert to high-contrast black with white digits, close the seam gap (`10px → 0`), and hinge gently inward (`perspective(720px) rotateY(±10deg)`).
-   - The centre dash shrinks into a pulsing dot while the joined pill breathes (`scaleX 1 → 0.955 → 1`).
+2. **Checking** (triggered automatically 65 ms after the 6th digit lands)
+   - Zero layout reflow: both pill halves glide strictly via `translate3d` + `rotate` on a fixed `320×96` stage, pulling together with a staggered elastic hinge (`+1.6°` left / `−5.2°` right) while inverting to solid obsidian.
+   - The moment both halves sit flush and level (`260 ms`), control hands cleanly to a single unified SVG capsule path (`M 55 48 Q 160 cy 265 48`, `stroke-width: 54px`, rounded caps) — zero seam crack, zero double shadow.
+   - While verifying, the capsule bows smoothly downward and coils horizontally (`scaleX 0.945`, `scaleY 1.03`) while the white centre dot pulses in the waist.
 
 3. **Wrong code**
-   - Halves relax back to light pills while keeping the digits **readable** so the user can see what they typed.
-   - Seam splits wide (`gap: 28px`), a crisp red `!` springs up in the gap, and the row plays a short damped horizontal shake.
-   - Status reads `Incorrect code · N attempts left`. When the user starts typing again, it updates to `<s>482-961</s> didn't match · N attempts left`.
+   - Un-bows the curved capsule straight (`65 ms`), swaps cleanly back to two separate halves, and springs them wide (`±17 px` each) with a damped horizontal shake and tiny counter-recoil tilt.
+   - Keeps all 6 digits **readable** so the user sees what they typed, springs a crisp red vector `!` up out of the open seam, and reveals `Incorrect code · N attempts left`.
+   - When the user starts typing again, it smoothly retracts the `!` and displays `<s>482-961</s> didn't match · N attempts left`.
 
 4. **Right code**
-   - Both black halves narrow and hinge at the centre seam (`rotate(±45deg)`) while digits pour inward into the joint (`translateX ±48px`, `scale 0.35`, `opacity 0`).
-   - A rounded emerald checkmark (`#16a34a`) draws cleanly across the hinge (`stroke-dashoffset 78 → 0`, `420ms`) with a soft halo pulse.
-   - Header cross-fades to **Verified** and the **Continue →** pill rises up (`translateY 12px → 0`).
+   - No fake fade-out swap: the **same** unified SVG path physically folds from the `264×54` horizontal bar into the `8.5 px` rounded checkmark (`L → C → R` interpolated via `rAF` with a subtle completion pop).
+   - Digits pour staggered inward from the centre outward (`2,3` → `1,4` → `0,5`) as a green gradient sweeps from the hinge outward along the folded arms, crowned by a soft emerald halo.
+   - Header cross-fades to **Verified** and the **Continue →** pill rises up (`translateY 14px → 0`).
 
 ## Accessibility & constraints
 

@@ -66,14 +66,18 @@ try {
     s.style.boxShadow = 'none';
   });
   const stageBox = await page.locator('#stage').boundingBox();
-  await wait(120);
+  const scratch = '/Users/rutvijpatel/.gemini/antigravity-cli/brain/5c886ba2-4939-45a9-ab26-c86cb68c1127/scratch';
+  await page.screenshot({ path: join(scratch, 'otp_m0_hinge.png'), clip: stageBox });
+  await wait(240);
   await page.screenshot({ path: join(OUT, 'state-checking.png'), clip: stageBox });
+  await page.screenshot({ path: join(scratch, 'otp_m1_windup.png'), clip: stageBox });
 
-  await wait(950);
+  await wait(800);
   const errState = await page.getAttribute('#otp', 'data-state');
   const errText = await page.locator('.otp-fold__status').textContent();
   check('OTP splits seam on wrong code', errState === 'error', errText);
   await page.screenshot({ path: join(OUT, 'state-error.png'), clip: stageBox });
+  await page.screenshot({ path: join(scratch, 'otp_m2_error.png'), clip: stageBox });
 
   // 2. Typing new digit clears error & keeps strikethrough previous attempt
   await page.locator('.otp-fold__input').focus();
@@ -87,11 +91,16 @@ try {
   await page.click('#reset');
   await wait(150);
   await page.click('#try-ok');
-  await wait(1900);
+  await wait(1780);
+  await page.screenshot({ path: join(scratch, 'otp_m3_midfold.png'), clip: stageBox });
+  await wait(180);
+  await page.screenshot({ path: join(scratch, 'otp_m4_sweep.png'), clip: stageBox });
+  await wait(650);
   const okState = await page.getAttribute('#otp', 'data-state');
   check('Right code folds into verified checkmark', okState === 'success', okState);
   await page.screenshot({ path: join(OUT, 'state-success.png'), clip: stageBox });
   await page.screenshot({ path: join(OUT, 'preview.png'), clip: stageBox });
+  await page.screenshot({ path: join(scratch, 'otp_m5_verified.png'), clip: stageBox });
 
   // 4. Paste with hyphen/spaces works
   await page.click('#reset');
@@ -135,7 +144,7 @@ try {
   await wait(120);
 
   if (frames.length > 4) {
-    const fps = 18;
+    const fps = 25;
     const total = frames.at(-1).t;
     const nOut = Math.max(2, Math.floor(total * fps));
     const frameDir = join(TMP, 'frames');
@@ -149,7 +158,7 @@ try {
     const crop = `crop=${Math.round(stageBox.width)}:${Math.round(stageBox.height)}:${Math.round(stageBox.x)}:${Math.round(stageBox.y)}`;
     const pal = join(TMP, 'pal.png');
     const outGif = join(OUT, 'otp-seam-fold.gif');
-    execFileSync('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(frameDir, 'f%04d.png'), '-vf', `${crop},scale=480:-1:flags=lanczos,palettegen=max_colors=128:stats_mode=diff`, pal], { stdio: 'ignore' });
+    execFileSync('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(frameDir, 'f%04d.png'), '-vf', `${crop},scale=480:-1:flags=lanczos,palettegen=max_colors=192:stats_mode=diff`, pal], { stdio: 'ignore' });
     execFileSync('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(frameDir, 'f%04d.png'), '-i', pal, '-lavfi', `${crop},scale=480:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, '-loop', '0', outGif], { stdio: 'ignore' });
     check('Recorded animated GIF', existsSync(outGif), `${frames.length} src frames, ${total.toFixed(2)}s`);
   } else {
