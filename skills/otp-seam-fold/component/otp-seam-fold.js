@@ -1,20 +1,22 @@
 /**
  * OTP Seam Fold
- * Zero-dependency 6-digit verification component driven by a single rAF physics
- * & SVG path-morph timeline — zero layout reflow, seamless capsule fusion,
- * organic spring wind-up, wide red-! error split, and continuous bar-to-check
- * folding morph.
+ * Zero-dependency, zero-blur SVG vector engine matching every frame of the
+ * @starloom.in verification choreography at locked 60/120 fps:
+ *
+ * 1. Typing: each 3-digit half smoothly turns obsidian the instant its 3 digits fill.
+ * 2. Checking: right half tilts up (-5.8°), settles level, halves kiss & fuse into
+ *    one continuous bar with a sweeping gloss sheen and gentle bow wind-up.
+ * 3. Wrong code: black halves split wide with a springing red "!", then black drains
+ *    outward toward the pill ends revealing readable light pills & dark digits.
+ * 4. Right code: a green seed dot pops at the seam, both arms fold to ±45° with the
+ *    digits rotating & riding into the shrinking V-bars, then emerald pours outward
+ *    from the elbow into a crisp checkmark surrounded by a hairline ring.
  */
 
 const PASTE_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <rect x="8" y="4" width="8" height="4" rx="1"/>
   <path d="M16 6h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/>
-</svg>`;
-
-const BANG_SVG = `<svg viewBox="0 0 20 26" aria-hidden="true">
-  <rect x="7.5" y="1.5" width="5" height="15" rx="2.5" fill="currentColor"/>
-  <circle cx="10" cy="22" r="2.7" fill="currentColor"/>
 </svg>`;
 
 const emit = (el, name, detail) =>
@@ -28,54 +30,89 @@ const reducedMotion = () => rmQuery.matches;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 
-// Smooth cubic bezier evaluator (Newton-Raphson) for GSAP-grade easing curves
 function bezier(x1, y1, x2, y2) {
-  const sampleX = (u) => ((1 - 3 * x2 + 3 * x1) * u + (3 * x2 - 6 * x1)) * u * u + 3 * x1 * u;
-  const sampleY = (u) => ((1 - 3 * y2 + 3 * y1) * u + (3 * y2 - 6 * y1)) * u * u + 3 * y1 * u;
-  const slopeX = (u) => 3 * (1 - 3 * x2 + 3 * x1) * u * u + 2 * (3 * x2 - 6 * x1) * u + 3 * x1;
+  const sx = (u) => ((1 - 3 * x2 + 3 * x1) * u + (3 * x2 - 6 * x1)) * u * u + 3 * x1 * u;
+  const sy = (u) => ((1 - 3 * y2 + 3 * y1) * u + (3 * y2 - 6 * y1)) * u * u + 3 * y1 * u;
+  const dx = (u) => 3 * (1 - 3 * x2 + 3 * x1) * u * u + 2 * (3 * x2 - 6 * x1) * u + 3 * x1;
   return (x) => {
     if (x <= 0) return 0;
     if (x >= 1) return 1;
     let u = x;
     for (let i = 0; i < 6; i++) {
-      const dx = sampleX(u) - x;
-      const d = slopeX(u);
+      const err = sx(u) - x;
+      const d = dx(u);
       if (Math.abs(d) < 1e-6) break;
-      u = clamp(u - dx / d);
+      u = clamp(u - err / d);
     }
-    return sampleY(u);
+    return sy(u);
   };
 }
 
 const easeOutExpo = bezier(0.16, 1, 0.3, 1);
-const easeOutBack = bezier(0.22, 1.28, 0.36, 1);
-const easeInOutQuart = bezier(0.65, 0, 0.35, 1);
-const easeFold = bezier(0.45, 0.02, 0.14, 1);
-const easeInQuad = bezier(0.55, 0, 1, 0.45);
+const easeOutCubic = bezier(0.33, 1, 0.68, 1);
+const easeInOutCubic = bezier(0.65, 0, 0.35, 1);
+const easeOutBack = bezier(0.22, 1.24, 0.36, 1);
+const easeFold = bezier(0.42, 0, 0.16, 1);
 
-const mixColor = (hexA, hexB, t) => {
-  const a = [1, 3, 5].map((i) => parseInt(hexA.slice(i, i + 2), 16));
-  const b = [1, 3, 5].map((i) => parseInt(hexB.slice(i, i + 2), 16));
-  const k = clamp(t);
-  return `rgb(${Math.round(lerp(a[0], b[0], k))}, ${Math.round(lerp(a[1], b[1], k))}, ${Math.round(lerp(a[2], b[2], k))})`;
-};
+// Stage coordinates: 320 x 108, center seam at (160, 54).
+const CX = 160;
+const CY = 54;
+const ARM_W = 132;
+const ARM_H = 54;
+// Digit offsets inside each arm relative to its inner seam edge (x = 0)
+const LEFT_OFFSETS = [-102, -66, -30];
+const RIGHT_OFFSETS = [30, 66, 102];
 
-// Base slot X positions inside the 320px coordinate stage when halves are fused (seam at 160)
-const BASE_SLOTS = [59, 94, 129, 191, 226, 261];
+// Checkmark final arm geometry around elbow (ECX, ECY)
+const ECX = 149;
+const ECY = 74;
+const CHK_L_LEN = 32;  // short left arm length (elbow -> tip)
+const CHK_R_LEN = 66;  // long right arm length (elbow -> tip)
+const CHK_L_ANG = 45;  // deg: left arm swings down-right to elbow
+const CHK_R_ANG = -49; // deg: right arm swings up-right from elbow
+const CHK_H = 8.5;
 
-// Capsule <-> Checkmark exact SVG centerline geometry
-const CAP = { lx: 55, ly: 48, cx: 160, cy: 48, rx: 265, ry: 48, sw: 54 };
-const CHK = { lx: 132, ly: 48, cx: 151, cy: 67, rx: 192, ry: 25, sw: 8.5 };
+// Build a rounded pill half whose outer cap is always a semicircle (r = h/2)
+// and whose inner edge radius morphs smoothly from r = h/2 -> rInner (0 when fused).
+function pillPath(x0, x1, y, h, rOuter, rInner, side) {
+  const halfH = h / 2;
+  const ro = Math.min(rOuter, halfH, Math.abs(x1 - x0) / 2);
+  const ri = Math.min(rInner, halfH, Math.abs(x1 - x0) / 2);
+  const top = y - halfH;
+  const bot = y + halfH;
+  if (side === 'left') {
+    // left edge outer (ro), right edge inner (ri)
+    return `M ${(x0 + ro).toFixed(2)} ${top.toFixed(2)}
+      L ${(x1 - ri).toFixed(2)} ${top.toFixed(2)}
+      A ${ri.toFixed(2)} ${ri.toFixed(2)} 0 0 1 ${x1.toFixed(2)} ${(top + ri).toFixed(2)}
+      L ${x1.toFixed(2)} ${(bot - ri).toFixed(2)}
+      A ${ri.toFixed(2)} ${ri.toFixed(2)} 0 0 1 ${(x1 - ri).toFixed(2)} ${bot.toFixed(2)}
+      L ${(x0 + ro).toFixed(2)} ${bot.toFixed(2)}
+      A ${ro.toFixed(2)} ${ro.toFixed(2)} 0 0 1 ${x0.toFixed(2)} ${(bot - ro).toFixed(2)}
+      L ${x0.toFixed(2)} ${(top + ro).toFixed(2)}
+      A ${ro.toFixed(2)} ${ro.toFixed(2)} 0 0 1 ${(x0 + ro).toFixed(2)} ${top.toFixed(2)} Z`;
+  }
+  // right half: left edge inner (ri), right edge outer (ro)
+  return `M ${(x0 + ri).toFixed(2)} ${top.toFixed(2)}
+    L ${(x1 - ro).toFixed(2)} ${top.toFixed(2)}
+    A ${ro.toFixed(2)} ${ro.toFixed(2)} 0 0 1 ${x1.toFixed(2)} ${(top + ro).toFixed(2)}
+    L ${x1.toFixed(2)} ${(bot - ro).toFixed(2)}
+    A ${ro.toFixed(2)} ${ro.toFixed(2)} 0 0 1 ${(x1 - ro).toFixed(2)} ${bot.toFixed(2)}
+    L ${(x0 + ri).toFixed(2)} ${bot.toFixed(2)}
+    A ${ri.toFixed(2)} ${ri.toFixed(2)} 0 0 1 ${x0.toFixed(2)} ${(bot - ri).toFixed(2)}
+    L ${x0.toFixed(2)} ${(top + ri).toFixed(2)}
+    A ${ri.toFixed(2)} ${ri.toFixed(2)} 0 0 1 ${(x0 + ri).toFixed(2)} ${top.toFixed(2)} Z`;
+}
 
 export function otpSeamFold(el, opts = {}) {
   const length = 6;
   const expected = opts.code ?? el.dataset.code ?? '482916';
   const target = opts.target ?? el.dataset.target ?? '+91 98••• ••821';
   const maxAttempts = +(opts.attempts ?? el.dataset.attempts ?? 3);
-  const checkDelay = +(opts.checkDelay ?? el.dataset.checkDelay ?? 1850);
+  const checkDelay = +(opts.checkDelay ?? el.dataset.checkDelay ?? 1750);
   const resendSeconds = +(opts.resendSeconds ?? el.dataset.resendSeconds ?? 30);
   const verifyFn = opts.verify ?? (async (val) => val === expected);
-  const uid = `otp-grad-${Math.random().toString(36).slice(2, 8)}`;
+  const uid = `otp-${Math.random().toString(36).slice(2, 8)}`;
 
   el.classList.add('otp-fold');
   el.dataset.state = 'idle';
@@ -105,39 +142,92 @@ export function otpSeamFold(el, opts = {}) {
         maxlength="${length}"
         aria-label="6-digit verification code"
       >
-      <div class="otp-fold__scene" aria-hidden="true">
-        <svg class="otp-fold__svg" viewBox="0 0 320 96">
-          <defs>
-            <linearGradient id="${uid}" gradientUnits="userSpaceOnUse" x1="120" y1="74" x2="205" y2="18">
-              <stop class="otp-fold__g0" offset="0%" stop-color="#0c0c0f"/>
-              <stop class="otp-fold__g1" offset="50%" stop-color="#0c0c0f"/>
-              <stop class="otp-fold__g2" offset="100%" stop-color="#0c0c0f"/>
-            </linearGradient>
-          </defs>
-          <circle class="otp-fold__halo" cx="160" cy="48" r="46"/>
-          <path class="otp-fold__morph-shadow" stroke-width="54" d="M 55 48 Q 160 48 265 48"/>
-          <path class="otp-fold__morph" stroke="url(#${uid})" stroke-width="54" d="M 55 48 L 160 48 L 265 48"/>
-        </svg>
+      <svg class="otp-fold__svg" viewBox="0 0 320 108" aria-hidden="true">
+        <defs>
+          <clipPath id="${uid}-lclip"><path class="otp-fold__lclip-p"/></clipPath>
+          <clipPath id="${uid}-rclip"><path class="otp-fold__rclip-p"/></clipPath>
+          <linearGradient id="${uid}-sheen" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="50%" stop-color="#ffffff" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
 
-        <div class="otp-fold__half otp-fold__half--left"></div>
-        <div class="otp-fold__half otp-fold__half--right"></div>
-        <div class="otp-fold__focus-dot"></div>
+        <!-- Whole scene group (recoil shake + subtle checkmark settle pop) -->
+        <g class="otp-fold__scene">
+          <!-- Crisp hairline ring drawn around the final checkmark (zero blur!) -->
+          <circle class="otp-fold__ring" cx="${CX}" cy="52" r="42" fill="none" stroke-width="1.2"/>
 
-        <div class="otp-fold__digits">
-          ${Array.from({ length }, () => `
-            <span class="otp-fold__slot">
-              <span class="otp-fold__placeholder"></span>
-              <span class="otp-fold__glyph"></span>
-              <span class="otp-fold__caret"></span>
-            </span>`).join('')}
-        </div>
+          <!-- Seamless joint bridge BEHIND the arms so digits are never occluded -->
+          <path class="otp-fold__bridge" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 
-        <div class="otp-fold__seam">
-          <span class="otp-fold__dash"></span>
-          <span class="otp-fold__dot"></span>
-          <span class="otp-fold__bang">${BANG_SVG}</span>
-        </div>
-      </div>
+          <!-- Left arm (light base, sliding dark fill clipped inside, digits rotate with arm) -->
+          <g class="otp-fold__arm-l">
+            <path class="otp-fold__sh-l" fill="rgba(0,0,0,0.06)"/>
+            <path class="otp-fold__bg-l"/>
+            <g clip-path="url(#${uid}-lclip)">
+              <rect class="otp-fold__dark-l" y="-30" height="60"/>
+              <rect class="otp-fold__sheen-l" y="-30" width="90" height="60" fill="url(#${uid}-sheen)"/>
+              <!-- Digits rendered twice? No: one crisp layer clipped smoothly to dark curtain! -->
+              <g class="otp-fold__digits-l-light">
+                ${LEFT_OFFSETS.map((x) => `
+                  <g class="otp-fold__d" transform="translate(${x}, 0)">
+                    <circle class="otp-fold__ph" r="2.6"/>
+                    <text class="otp-fold__digit-text otp-fold__t-light"></text>
+                  </g>`).join('')}
+              </g>
+            </g>
+            <!-- White digits clipped strictly to the dark sliding curtain -->
+            <clipPath id="${uid}-ldark"><rect class="otp-fold__dark-clip-l" y="-30" height="60"/></clipPath>
+            <g clip-path="url(#${uid}-ldark)" class="otp-fold__digits-l-dark">
+              ${LEFT_OFFSETS.map((x) => `
+                <g class="otp-fold__dw" transform="translate(${x}, 0)">
+                  <text class="otp-fold__digit-text otp-fold__t-dark"></text>
+                </g>`).join('')}
+            </g>
+            <circle class="otp-fold__focus-l" cy="0" r="14" fill="none" stroke-width="1.4"/>
+            <rect class="otp-fold__caret otp-fold__caret-l" width="1.6" height="20" y="-10" rx="0.8"/>
+          </g>
+
+          <!-- Right arm -->
+          <g class="otp-fold__arm-r">
+            <path class="otp-fold__sh-r" fill="rgba(0,0,0,0.06)"/>
+            <path class="otp-fold__bg-r"/>
+            <g clip-path="url(#${uid}-rclip)">
+              <rect class="otp-fold__dark-r" y="-30" height="60"/>
+              <rect class="otp-fold__sheen-r" y="-30" width="90" height="60" fill="url(#${uid}-sheen)"/>
+              <g class="otp-fold__digits-r-light">
+                ${RIGHT_OFFSETS.map((x) => `
+                  <g class="otp-fold__d" transform="translate(${x}, 0)">
+                    <circle class="otp-fold__ph" r="2.6"/>
+                    <text class="otp-fold__digit-text otp-fold__t-light"></text>
+                  </g>`).join('')}
+              </g>
+            </g>
+            <clipPath id="${uid}-rdark"><rect class="otp-fold__dark-clip-r" y="-30" height="60"/></clipPath>
+            <g clip-path="url(#${uid}-rdark)" class="otp-fold__digits-r-dark">
+              ${RIGHT_OFFSETS.map((x) => `
+                <g class="otp-fold__dw" transform="translate(${x}, 0)">
+                  <text class="otp-fold__digit-text otp-fold__t-dark"></text>
+                </g>`).join('')}
+            </g>
+            <circle class="otp-fold__focus-r" cy="0" r="14" fill="none" stroke-width="1.4"/>
+            <rect class="otp-fold__caret otp-fold__caret-r" width="1.6" height="20" y="-10" rx="0.8"/>
+          </g>
+
+          <!-- Green-pour checkmark arms (exact same geometry!) -->
+          <path class="otp-fold__pour-l" fill="none" stroke-linecap="round" pathLength="100"/>
+          <path class="otp-fold__pour-r" fill="none" stroke-linecap="round" pathLength="100"/>
+
+          <!-- Seam elements: dash -> white dot -> green seed dot -> red "!" -->
+          <rect class="otp-fold__dash" x="${CX - 5}" y="${CY - 1}" width="10" height="2" rx="1"/>
+          <circle class="otp-fold__dot" cx="${CX}" cy="${CY}" r="2.7"/>
+          <g class="otp-fold__bang">
+            <rect x="-2.5" y="-13" width="5" height="15" rx="2.5"/>
+            <circle cx="0" cy="8.2" r="2.7"/>
+          </g>
+        </g>
+      </svg>
     </div>
 
     <div class="otp-fold__status" aria-live="polite"></div>
@@ -154,19 +244,36 @@ export function otpSeamFold(el, opts = {}) {
 
   const input = el.querySelector('.otp-fold__input');
   const scene = el.querySelector('.otp-fold__scene');
-  const leftHalf = el.querySelector('.otp-fold__half--left');
-  const rightHalf = el.querySelector('.otp-fold__half--right');
-  const focusDot = el.querySelector('.otp-fold__focus-dot');
-  const morphPath = el.querySelector('.otp-fold__morph');
-  const morphShadow = el.querySelector('.otp-fold__morph-shadow');
-  const halo = el.querySelector('.otp-fold__halo');
-  const stop0 = el.querySelector('.otp-fold__g0');
-  const stop1 = el.querySelector('.otp-fold__g1');
-  const stop2 = el.querySelector('.otp-fold__g2');
-  const slots = [...el.querySelectorAll('.otp-fold__slot')];
+  const ring = el.querySelector('.otp-fold__ring');
+  const armL = el.querySelector('.otp-fold__arm-l');
+  const armR = el.querySelector('.otp-fold__arm-r');
+  const shL = el.querySelector('.otp-fold__sh-l');
+  const shR = el.querySelector('.otp-fold__sh-r');
+  const bgL = el.querySelector('.otp-fold__bg-l');
+  const bgR = el.querySelector('.otp-fold__bg-r');
+  const lclipP = el.querySelector('.otp-fold__lclip-p');
+  const rclipP = el.querySelector('.otp-fold__rclip-p');
+  const darkL = el.querySelector('.otp-fold__dark-l');
+  const darkR = el.querySelector('.otp-fold__dark-r');
+  const darkClipL = el.querySelector('.otp-fold__dark-clip-l');
+  const darkClipR = el.querySelector('.otp-fold__dark-clip-r');
+  const sheenL = el.querySelector('.otp-fold__sheen-l');
+  const sheenR = el.querySelector('.otp-fold__sheen-r');
+  const focusL = el.querySelector('.otp-fold__focus-l');
+  const focusR = el.querySelector('.otp-fold__focus-r');
+  const caretL = el.querySelector('.otp-fold__caret-l');
+  const caretR = el.querySelector('.otp-fold__caret-r');
+  const bridge = el.querySelector('.otp-fold__bridge');
+  const pourL = el.querySelector('.otp-fold__pour-l');
+  const pourR = el.querySelector('.otp-fold__pour-r');
   const dash = el.querySelector('.otp-fold__dash');
   const dot = el.querySelector('.otp-fold__dot');
   const bang = el.querySelector('.otp-fold__bang');
+  const dLight = [...el.querySelectorAll('.otp-fold__d')];
+  const tLight = [...el.querySelectorAll('.otp-fold__t-light')];
+  const dwNodes = [...el.querySelectorAll('.otp-fold__dw')];
+  const tDark = [...el.querySelectorAll('.otp-fold__t-dark')];
+  const phNodes = [...el.querySelectorAll('.otp-fold__ph')];
   const statusEl = el.querySelector('.otp-fold__status');
   const srEl = el.querySelector('.otp-fold__sr');
   const pasteBtn = el.querySelector('.otp-fold__paste');
@@ -177,11 +284,12 @@ export function otpSeamFold(el, opts = {}) {
     const dark = el.dataset.theme === 'dark';
     return {
       pillBg: dark ? '#1f2026' : '#f1f1f4',
+      pillRing: dark ? 'rgba(255,255,255,0.1)' : 'rgba(12,12,15,0.085)',
       activeBg: dark ? '#f5f5f7' : '#0c0c0f',
       ink: dark ? '#f5f5f7' : '#0c0c0f',
       activeInk: dark ? '#0c0c0f' : '#ffffff',
+      dash: dark ? 'rgba(255,255,255,0.38)' : 'rgba(12,12,15,0.36)',
       success: dark ? '#22c55e' : '#16a34a',
-      success2: dark ? '#4ade80' : '#22c55e',
       danger: dark ? '#ff3b5c' : '#e11d48',
     };
   };
@@ -197,151 +305,211 @@ export function otpSeamFold(el, opts = {}) {
   let phaseStart = 0;
   let lastFrame = 0;
 
-  // Live animated state (continuous across transitions — zero snapping!)
-  const anim = {
-    split: 8,         // px offset of each half from fused seam (idle=8, check=0, error=17)
-    leftRot: 0,       // deg tilt during elastic hinge
-    rightRot: 0,
-    leftScaleY: 1,
-    rightScaleY: 1,
-    halfOpacity: 1,
-    darkMix: 0,       // 0=light pill, 1=obsidian active pill
-    morphOpacity: 0,  // 0=separate halves, 1=single curved SVG capsule
-    shadowOpacity: 0,
-    windBow: 0,       // px curved arch downward at seam while checking
-    windScaleX: 1,
-    windScaleY: 1,
-    sceneX: 0,        // damped recoil shake
-    sceneScale: 1,    // celebratory settle pop on verify
-    dashOpacity: 1,
+  // Continuous motion state (zero hard snaps!)
+  const a = {
+    split: 10,         // distance from seam center (idle=10, fuse=0, error=18)
+    hingeX: CX,        // seam pivot point (moves slightly left on verify elbow!)
+    hingeY: CY,
+    lLen: ARM_W,       // bar lengths (132 -> 32 / 66 on checkmark)
+    rLen: ARM_W,
+    armH: ARM_H,       // bar thickness (54 -> 8.5 on checkmark)
+    rInner: 27,        // inner corner radius (27 -> 0 when fused!)
+    lRot: 0,           // deg (0 -> +45 on verify)
+    rRot: 0,           // deg (0 -> -5.8 tilt checking -> -49 on verify)
+    darkL: 0,          // 0..1 outer-anchored dark curtain progress (0=light, 1=full dark)
+    darkR: 0,
+    sheenX: -180,      // horizontal gloss highlight sweep inside fused bar
+    sheenOp: 0,
+    bridgeOp: 0,       // thin fill plug covering any hairline anti-alias seam at exact 0px kiss
+    digitScale: 1,
+    digitPour: 0,      // 0=normal spacing, 1=pulled into elbow
+    digitOp: 1,
+    dashOp: 1,
     dashScale: 1,
-    dotOpacity: 0,
+    dotOp: 0,
     dotScale: 0.4,
-    bangOpacity: 0,
-    bangY: 14,
-    bangScale: 0.35,
-    focusX: BASE_SLOTS[0] - 8,
-    focusTargetX: BASE_SLOTS[0] - 8,
-    focusVel: 0,
-    focusOpacity: 0,
+    dotGreen: 0,       // 0=white, 1=emerald seed dot
+    bangOp: 0,
+    bangY: 16,
+    bangScale: 0.3,
+    pourL: 0,          // 0..100 emerald liquid pouring outward along left arm
+    pourR: 0,          // 0..100 emerald liquid pouring outward along right arm
+    ringT: 0,          // 0..1 expanding hairline emerald ring
+    sceneX: 0,
+    sceneScale: 1,
+    focusOpL: 0,
+    focusOpR: 0,
+    focusXL: LEFT_OFFSETS[0],
+    focusXR: RIGHT_OFFSETS[0],
     focused: false,
-    checkPhase: 0,    // continuous wind-up wave angle
-    foldT: 0,         // 0=capsule, 1=checkmark
-    colorSweep: 0,    // 0=black, 1=green
-    haloT: 0,
+    checkPhase: 0,
+    digitPop: [1, 1, 1, 1, 1, 1],
+    digitPopV: [0, 0, 0, 0, 0, 0],
+    armsOp: 1,
   };
 
-  // Snapshot when switching phase so every transition starts from the exact current pose
-  let snap = { ...anim };
-  const snapshot = () => { snap = { ...anim }; phaseStart = performance.now(); };
+  let snap = { ...a };
+  const snapshot = () => { snap = { ...a }; phaseStart = performance.now(); };
 
-  const applyFrame = () => {
+  const renderSVG = () => {
     const pal = getPalette();
 
-    // Scene horizontal recoil shake (error) & celebratory pop (success)
-    scene.style.transform = `translate3d(${anim.sceneX.toFixed(2)}px, 0, 0) scale(${anim.sceneScale.toFixed(4)})`;
+    // Scene shake / subtle pop
+    scene.setAttribute('transform', `translate(${a.sceneX.toFixed(2)}, 0) translate(${CX}, ${CY}) scale(${a.sceneScale.toFixed(4)}) translate(${-CX}, ${-CY})`);
 
-    // Two pill halves (pure transform + opacity + color — zero width/height/gap reflow!)
-    const bg = mixColor(pal.pillBg, pal.activeBg, anim.darkMix);
-    leftHalf.style.opacity = anim.halfOpacity.toFixed(3);
-    rightHalf.style.opacity = anim.halfOpacity.toFixed(3);
-    leftHalf.style.backgroundColor = bg;
-    rightHalf.style.backgroundColor = bg;
-    leftHalf.style.transform = `translate3d(${(-anim.split).toFixed(2)}px, 0, 0) rotate(${anim.leftRot.toFixed(2)}deg) scaleY(${anim.leftScaleY.toFixed(3)})`;
-    rightHalf.style.transform = `translate3d(${anim.split.toFixed(2)}px, 0, 0) rotate(${anim.rightRot.toFixed(2)}deg) scaleY(${anim.rightScaleY.toFixed(3)})`;
+    // Left & right arm geometry (origin at inner seam edge)
+    const lp = pillPath(-a.lLen, 0, 0, a.armH, a.armH / 2, a.rInner, 'left');
+    const rp = pillPath(0, a.rLen, 0, a.armH, a.armH / 2, a.rInner, 'right');
 
-    // Unified SVG capsule / checkmark path
-    const f = anim.foldT;
-    const bow = anim.windBow * (1 - f);
-    const sx = anim.windScaleX;
-    const sy = anim.windScaleY;
+    const lx = a.hingeX - a.split;
+    const rx = a.hingeX + a.split;
+    armL.setAttribute('transform', `translate(${lx.toFixed(2)}, ${a.hingeY.toFixed(2)}) rotate(${a.lRot.toFixed(2)})`);
+    armR.setAttribute('transform', `translate(${rx.toFixed(2)}, ${a.hingeY.toFixed(2)}) rotate(${a.rRot.toFixed(2)})`);
+    armL.style.opacity = a.armsOp.toFixed(3);
+    armR.style.opacity = a.armsOp.toFixed(3);
 
-    // Interpolate capsule endpoints -> checkmark endpoints with subtle curved flex while checking
-    const lx = lerp(160 + (CAP.lx - 160) * sx, CHK.lx, f);
-    const ly = lerp(CAP.ly - bow * 0.25, CHK.ly, f);
-    const cx = lerp(CAP.cx, CHK.cx, f);
-    const cy = lerp(CAP.cy + bow, CHK.cy, f);
-    const rx = lerp(160 + (CAP.rx - 160) * sx, CHK.rx, f);
-    const ry = lerp(CAP.ry - bow * 0.25, CHK.ry, f);
-    const sw = lerp(CAP.sw * sy, CHK.sw, easeOutExpo(f));
+    // Subtle layered drop shadow without expensive Gaussian blur!
+    const shOp = (0.045 + 0.055 * Math.min(a.darkL, a.darkR)) * (1 - clamp((ARM_H - a.armH) / 36));
+    shL.setAttribute('d', lp);
+    shL.setAttribute('transform', 'translate(0, 6)');
+    shL.setAttribute('fill', `rgba(0,0,0,${shOp.toFixed(3)})`);
+    shR.setAttribute('d', rp);
+    shR.setAttribute('transform', 'translate(0, 6)');
+    shR.setAttribute('fill', `rgba(0,0,0,${shOp.toFixed(3)})`);
 
-    // Quadratic curve gives authentic rubber bow during checking, sharp elbow during checkmark fold
-    const pathD = f < 0.04
-      ? `M ${lx.toFixed(2)} ${ly.toFixed(2)} Q ${cx.toFixed(2)} ${(cy + bow * 0.6).toFixed(2)} ${rx.toFixed(2)} ${ry.toFixed(2)}`
-      : `M ${lx.toFixed(2)} ${ly.toFixed(2)} L ${cx.toFixed(2)} ${cy.toFixed(2)} L ${rx.toFixed(2)} ${ry.toFixed(2)}`;
+    bgL.setAttribute('d', lp);
+    bgL.setAttribute('fill', pal.pillBg);
+    bgL.setAttribute('stroke', a.armH > 18 ? pal.pillRing : 'none');
+    bgL.setAttribute('stroke-width', '1');
 
-    morphPath.setAttribute('d', pathD);
-    morphPath.style.strokeWidth = `${sw.toFixed(2)}px`;
-    morphPath.style.opacity = anim.morphOpacity.toFixed(3);
+    bgR.setAttribute('d', rp);
+    bgR.setAttribute('fill', pal.pillBg);
+    bgR.setAttribute('stroke', a.armH > 18 ? pal.pillRing : 'none');
+    bgR.setAttribute('stroke-width', '1');
 
-    morphShadow.setAttribute('d', pathD);
-    morphShadow.style.strokeWidth = `${sw.toFixed(2)}px`;
-    morphShadow.style.opacity = anim.shadowOpacity.toFixed(3);
+    lclipP.setAttribute('d', lp);
+    rclipP.setAttribute('d', rp);
 
-    // Liquid green pour sweeping straight from the hinge outward along the folded bars
-    const sweep = anim.colorSweep;
-    const c0 = mixColor(pal.activeBg, pal.success, clamp(sweep * 1.9));
-    const c1 = mixColor(pal.activeBg, pal.success, clamp(sweep * 1.5 - 0.15));
-    const c2 = mixColor(pal.activeBg, pal.success2, clamp(sweep * 1.35 - 0.28));
-    stop0.setAttribute('stop-color', c0);
-    stop1.setAttribute('stop-color', c1);
-    stop2.setAttribute('stop-color', c2);
+    // Outer-anchored sliding black curtain! (matches reel_err.jpg frame 10 peel effect!)
+    const dwL = a.lLen * clamp(a.darkL);
+    darkL.setAttribute('x', (-a.lLen).toFixed(2));
+    darkL.setAttribute('width', dwL.toFixed(2));
+    darkL.setAttribute('fill', pal.activeBg);
+    darkClipL.setAttribute('x', (-a.lLen).toFixed(2));
+    darkClipL.setAttribute('width', dwL.toFixed(2));
 
-    // Subtle halo bloom behind the checkmark
-    const h = anim.haloT;
-    halo.style.opacity = (Math.sin(clamp(h) * Math.PI) * 0.5).toFixed(3);
-    halo.style.transform = `scale(${(0.4 + easeOutExpo(h) * 1.1).toFixed(3)})`;
+    const dwR = a.rLen * clamp(a.darkR);
+    darkR.setAttribute('x', (a.rLen - dwR).toFixed(2));
+    darkR.setAttribute('width', dwR.toFixed(2));
+    darkR.setAttribute('fill', pal.activeBg);
+    darkClipR.setAttribute('x', (a.rLen - dwR).toFixed(2));
+    darkClipR.setAttribute('width', dwR.toFixed(2));
 
-    // Sliding active focus bubble
-    focusDot.style.opacity = anim.focusOpacity.toFixed(3);
-    focusDot.style.transform = `translate3d(${anim.focusX.toFixed(2)}px, 0, 0)`;
+    // Specular sheen gliding cleanly across the welded black capsule
+    sheenL.setAttribute('x', (a.sheenX - 45).toFixed(2));
+    sheenL.style.opacity = a.sheenOp.toFixed(3);
+    sheenR.setAttribute('x', (a.sheenX - 45).toFixed(2));
+    sheenR.style.opacity = a.sheenOp.toFixed(3);
 
-    // Digits ride their half smoothly, invert color with pill, and pour staggered into the hinge on success
-    const digitColor = mixColor(pal.ink, pal.activeInk, anim.darkMix);
-    slots.forEach((slot, i) => {
+    // Center joint bridge eliminates 0.5px subpixel anti-aliasing crack when fused / folding
+    const lRad = (a.lRot * Math.PI) / 180;
+    const rRad = (a.rRot * Math.PI) / 180;
+    const lTipX = lx - Math.cos(lRad) * (a.lLen - a.armH / 2);
+    const lTipY = a.hingeY - Math.sin(lRad) * (a.lLen - a.armH / 2);
+    const rTipX = rx + Math.cos(rRad) * (a.rLen - a.armH / 2);
+    const rTipY = a.hingeY + Math.sin(rRad) * (a.rLen - a.armH / 2);
+
+    bridge.setAttribute('d', `M ${lTipX.toFixed(2)} ${lTipY.toFixed(2)} L ${lx.toFixed(2)} ${a.hingeY.toFixed(2)} L ${rTipX.toFixed(2)} ${rTipY.toFixed(2)}`);
+    bridge.setAttribute('stroke', pal.activeBg);
+    bridge.setAttribute('stroke-width', a.armH.toFixed(2));
+    bridge.style.opacity = a.bridgeOp.toFixed(3);
+
+    // Emerald liquid pour growing symmetrically outward from the elbow vertex!
+    pourL.setAttribute('d', `M ${a.hingeX.toFixed(2)} ${a.hingeY.toFixed(2)} L ${lTipX.toFixed(2)} ${lTipY.toFixed(2)}`);
+    pourL.setAttribute('stroke', pal.success);
+    pourL.setAttribute('stroke-width', a.armH.toFixed(2));
+    pourL.setAttribute('stroke-dasharray', '100');
+    pourL.setAttribute('stroke-dashoffset', (100 - clamp(a.pourL) * 100).toFixed(2));
+    pourL.style.opacity = a.pourL > 0.005 ? '1' : '0';
+
+    pourR.setAttribute('d', `M ${a.hingeX.toFixed(2)} ${a.hingeY.toFixed(2)} L ${rTipX.toFixed(2)} ${rTipY.toFixed(2)}`);
+    pourR.setAttribute('stroke', pal.success);
+    pourR.setAttribute('stroke-width', a.armH.toFixed(2));
+    pourR.setAttribute('stroke-dasharray', '100');
+    pourR.setAttribute('stroke-dashoffset', (100 - clamp(a.pourR) * 100).toFixed(2));
+    pourR.style.opacity = a.pourR > 0.005 ? '1' : '0';
+
+    // Crisp emerald hairline ring expanding at completion
+    const rt = clamp(a.ringT);
+    ring.setAttribute('stroke', pal.success);
+    ring.setAttribute('r', (28 + easeOutCubic(rt) * 20).toFixed(2));
+    ring.style.opacity = rt > 0 && rt < 1 ? (Math.sin(rt * Math.PI) * 0.45).toFixed(3) : '0';
+
+    // Digits: ride & rotate inside their arm, shrink & pour down into the elbow!
+    for (let i = 0; i < 6; i++) {
       const isLeft = i < 3;
-      const sideSign = isLeft ? -1 : 1;
-      const distFromSeam = isLeft ? 2 - i : i - 3; // 0 (inner) -> 2 (outer)
-      const pourDelay = distFromSeam * 0.1;
-      const pourT = clamp((f - pourDelay) / 0.55);
-      const pe = easeInQuad(pourT);
+      const baseX = isLeft ? LEFT_OFFSETS[i] : RIGHT_OFFSETS[i - 3];
+      const dist = isLeft ? 2 - i : i - 3; // 0 = inner -> 2 = outer
+      const pLocal = clamp((a.digitPour - dist * 0.14) / 0.65);
+      const lenRatio = isLeft ? a.lLen / ARM_W : a.rLen / ARM_W;
+      const px = lerp(baseX * lenRatio, isLeft ? -8 : 8, pLocal);
+      const sc = a.digitPop[i] * a.digitScale * lerp(1, 0.3, pLocal);
+      const op = a.digitOp * clamp(1 - pLocal * 1.35);
+      const tr = `translate(${px.toFixed(2)}, 0) scale(${sc.toFixed(3)})`;
 
-      // Slight horizontal compression during wind-up so digits cling to the curved rubber pill
-      const baseOffset = BASE_SLOTS[i] - 160;
-      const windX = 160 + baseOffset * lerp(1, sx, anim.morphOpacity);
-      const splitShift = sideSign * anim.split;
-      const rotRad = ((isLeft ? anim.leftRot : anim.rightRot) * Math.PI) / 180;
-      const hingeY = Math.sin(rotRad) * (isLeft ? baseOffset : baseOffset) + (anim.morphOpacity * bow * (1 - distFromSeam * 0.35) * 0.55);
+      dLight[i].setAttribute('transform', tr);
+      dLight[i].style.opacity = op.toFixed(3);
+      tLight[i].setAttribute('fill', pal.ink);
+      dwNodes[i].setAttribute('transform', tr);
+      dwNodes[i].style.opacity = op.toFixed(3);
+      tDark[i].setAttribute('fill', pal.activeInk);
+      phNodes[i].setAttribute('fill', pal.dash);
+    }
 
-      const x = lerp(windX + splitShift, 151, pe);
-      const y = lerp(hingeY, 64, pe);
-      const sc = lerp(1, 0.2, pe);
-      const op = clamp(1 - pourT * 1.35);
+    // Active focus bubble & caret
+    focusL.setAttribute('cx', a.focusXL.toFixed(2));
+    focusL.setAttribute('stroke', pal.pillRing);
+    focusL.style.opacity = a.focusOpL.toFixed(3);
+    focusR.setAttribute('cx', a.focusXR.toFixed(2));
+    focusR.setAttribute('stroke', pal.pillRing);
+    focusR.style.opacity = a.focusOpR.toFixed(3);
 
-      slot.style.color = digitColor;
-      slot.style.opacity = op.toFixed(3);
-      slot.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
-    });
+    caretL.setAttribute('x', (a.focusXL - 0.8).toFixed(2));
+    caretL.setAttribute('fill', pal.ink);
+    caretR.setAttribute('x', (a.focusXR - 0.8).toFixed(2));
+    caretR.setAttribute('fill', pal.ink);
 
-    // Seam elements: dash, pulsing white checking dot, red "!"
-    dash.style.opacity = anim.dashOpacity.toFixed(3);
-    dash.style.transform = `scale(${anim.dashScale.toFixed(3)})`;
+    // Seam dash, pulsing dot (turns emerald right before fold!), red "!"
+    dash.setAttribute('fill', pal.dash);
+    dash.setAttribute('transform', `translate(${a.hingeX.toFixed(2)}, ${a.hingeY.toFixed(2)}) scale(${a.dashScale.toFixed(3)}) translate(${-CX}, ${-CY})`);
+    dash.style.opacity = a.dashOp.toFixed(3);
 
-    dot.style.opacity = anim.dotOpacity.toFixed(3);
-    dot.style.transform = `translate3d(0, ${(bow * 0.65).toFixed(2)}px, 0) scale(${anim.dotScale.toFixed(3)})`;
+    const dotFill = a.dotGreen > 0.5 ? pal.success : pal.activeInk;
+    dot.setAttribute('cx', a.hingeX.toFixed(2));
+    dot.setAttribute('cy', a.hingeY.toFixed(2));
+    dot.setAttribute('r', (2.7 * a.dotScale).toFixed(2));
+    dot.setAttribute('fill', dotFill);
+    dot.style.opacity = a.dotOp.toFixed(3);
 
-    bang.style.color = pal.danger;
-    bang.style.opacity = anim.bangOpacity.toFixed(3);
-    bang.style.transform = `translate3d(0, ${anim.bangY.toFixed(2)}px, 0) scale(${anim.bangScale.toFixed(3)})`;
+    bang.setAttribute('fill', pal.danger);
+    bang.setAttribute('transform', `translate(${a.hingeX.toFixed(2)}, ${(a.hingeY + a.bangY).toFixed(2)}) scale(${a.bangScale.toFixed(3)})`);
+    bang.style.opacity = a.bangOp.toFixed(3);
   };
 
-  const stepFocusSpring = (dt) => {
-    const k = 380;
-    const d = 30;
-    const force = -k * (anim.focusX - anim.focusTargetX) - d * anim.focusVel;
-    anim.focusVel += force * dt;
-    anim.focusX += anim.focusVel * dt;
-    return Math.abs(anim.focusVel) > 0.05 || Math.abs(anim.focusX - anim.focusTargetX) > 0.05;
+  const stepDigitPops = (dt) => {
+    let moving = false;
+    for (let i = 0; i < 6; i++) {
+      const f = -420 * (a.digitPop[i] - 1) - 24 * a.digitPopV[i];
+      a.digitPopV[i] += f * dt;
+      a.digitPop[i] += a.digitPopV[i] * dt;
+      if (Math.abs(a.digitPop[i] - 1) > 0.002 || Math.abs(a.digitPopV[i]) > 0.01) {
+        moving = true;
+      } else {
+        a.digitPop[i] = 1;
+        a.digitPopV[i] = 0;
+      }
+    }
+    return moving;
   };
 
   const ensureLoop = () => {
@@ -351,166 +519,218 @@ export function otpSeamFold(el, opts = {}) {
       const dt = Math.min((now - lastFrame) / 1000, 1 / 24);
       lastFrame = now;
       const elapsed = now - phaseStart;
-      let keepRunning = false;
+      const targetDarkL = value.length >= 3 ? 1 : 0;
+      const targetDarkR = value.length >= 6 ? 1 : 0;
+      let keep = false;
 
       if (reducedMotion()) {
         if (state === 'idle') {
-          Object.assign(anim, { split: 8, leftRot: 0, rightRot: 0, halfOpacity: 1, darkMix: 0, morphOpacity: 0, shadowOpacity: 0, windBow: 0, windScaleX: 1, windScaleY: 1, sceneX: 0, sceneScale: 1, dashOpacity: 1, dashScale: 1, dotOpacity: 0, bangOpacity: 0, foldT: 0, colorSweep: 0, haloT: 0 });
+          Object.assign(a, { split: 10, hingeX: CX, hingeY: CY, lLen: ARM_W, rLen: ARM_W, armH: ARM_H, rInner: 27, lRot: 0, rRot: 0, darkL: targetDarkL, darkR: targetDarkR, sheenOp: 0, bridgeOp: 0, digitScale: 1, digitPour: 0, digitOp: 1, dashOp: 1, dashScale: 1, dotOp: 0, bangOp: 0, pourL: 0, pourR: 0, ringT: 0, sceneX: 0, sceneScale: 1, armsOp: 1 });
         } else if (state === 'checking') {
-          Object.assign(anim, { split: 0, leftRot: 0, rightRot: 0, halfOpacity: 0, darkMix: 1, morphOpacity: 1, shadowOpacity: 0.7, windBow: 0, windScaleX: 1, windScaleY: 1, sceneX: 0, sceneScale: 1, dashOpacity: 0, dotOpacity: 1, dotScale: 1, bangOpacity: 0, foldT: 0, colorSweep: 0, haloT: 0 });
+          Object.assign(a, { split: 0, hingeX: CX, hingeY: CY, lLen: ARM_W, rLen: ARM_W, armH: ARM_H, rInner: 0, lRot: 0, rRot: 0, darkL: 1, darkR: 1, sheenOp: 0, bridgeOp: 1, digitScale: 1, digitPour: 0, digitOp: 1, dashOp: 0, dotOp: 1, dotScale: 1, dotGreen: 0, bangOp: 0, pourL: 0, pourR: 0, ringT: 0, sceneX: 0, sceneScale: 1, armsOp: 1 });
         } else if (state === 'error') {
-          Object.assign(anim, { split: 17, leftRot: 0, rightRot: 0, halfOpacity: 1, darkMix: 0, morphOpacity: 0, shadowOpacity: 0, windBow: 0, windScaleX: 1, windScaleY: 1, sceneX: 0, sceneScale: 1, dashOpacity: 0, dotOpacity: 0, bangOpacity: 1, bangY: 0, bangScale: 1, foldT: 0, colorSweep: 0, haloT: 0 });
+          Object.assign(a, { split: 18, hingeX: CX, hingeY: CY, lLen: ARM_W, rLen: ARM_W, armH: ARM_H, rInner: 27, lRot: 0, rRot: 0, darkL: 0, darkR: 0, sheenOp: 0, bridgeOp: 0, digitScale: 1, digitPour: 0, digitOp: 1, dashOp: 0, dotOp: 0, bangOp: 1, bangY: 0, bangScale: 1, pourL: 0, pourR: 0, ringT: 0, sceneX: 0, sceneScale: 1, armsOp: 1 });
         } else if (state === 'success') {
-          Object.assign(anim, { split: 0, halfOpacity: 0, darkMix: 1, morphOpacity: 1, shadowOpacity: 0, windBow: 0, windScaleX: 1, windScaleY: 1, sceneX: 0, sceneScale: 1, dashOpacity: 0, dotOpacity: 0, bangOpacity: 0, foldT: 1, colorSweep: 1, haloT: 0 });
+          Object.assign(a, { split: 0, hingeX: ECX, hingeY: ECY, lLen: CHK_L_LEN, rLen: CHK_R_LEN, armH: CHK_H, rInner: 0, lRot: CHK_L_ANG, rRot: CHK_R_ANG, darkL: 1, darkR: 1, sheenOp: 0, bridgeOp: 1, digitScale: 0, digitPour: 1, digitOp: 0, dashOp: 0, dotOp: 0, bangOp: 0, pourL: 1, pourR: 1, ringT: 0, sceneX: 0, sceneScale: 1, armsOp: 0 });
         }
-        anim.focusX = anim.focusTargetX;
-        anim.focusOpacity = state === 'idle' && anim.focused && value.length < length ? 1 : 0;
-        applyFrame();
+        renderSVG();
         rafId = 0;
         return;
       }
 
       if (state === 'idle') {
         const t = easeOutExpo(clamp(elapsed / 420));
-        anim.split = lerp(snap.split, 8, t);
-        anim.leftRot = lerp(snap.leftRot, 0, t);
-        anim.rightRot = lerp(snap.rightRot, 0, t);
-        anim.leftScaleY = lerp(snap.leftScaleY, 1, t);
-        anim.rightScaleY = lerp(snap.rightScaleY, 1, t);
-        anim.halfOpacity = lerp(snap.halfOpacity, 1, clamp(elapsed / 160));
-        anim.darkMix = lerp(snap.darkMix, 0, t);
-        anim.morphOpacity = lerp(snap.morphOpacity, 0, clamp(elapsed / 180));
-        anim.shadowOpacity = lerp(snap.shadowOpacity, 0, clamp(elapsed / 180));
-        anim.windBow = lerp(snap.windBow, 0, t);
-        anim.windScaleX = lerp(snap.windScaleX, 1, t);
-        anim.windScaleY = lerp(snap.windScaleY, 1, t);
-        anim.sceneX = lerp(snap.sceneX, 0, t);
-        anim.sceneScale = lerp(snap.sceneScale, 1, t);
-        anim.dashOpacity = lerp(snap.dashOpacity, 1, clamp(elapsed / 280));
-        anim.dashScale = lerp(snap.dashScale, 1, t);
-        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 160));
-        anim.bangOpacity = lerp(snap.bangOpacity, 0, clamp(elapsed / 180));
-        anim.bangY = lerp(snap.bangY, 10, t);
-        anim.bangScale = lerp(snap.bangScale, 0.35, t);
-        anim.foldT = lerp(snap.foldT, 0, t);
-        anim.colorSweep = lerp(snap.colorSweep, 0, t);
-        anim.haloT = 0;
+        a.split = lerp(snap.split, 10, t);
+        a.hingeX = lerp(snap.hingeX, CX, t);
+        a.hingeY = lerp(snap.hingeY, CY, t);
+        a.lLen = lerp(snap.lLen, ARM_W, t);
+        a.rLen = lerp(snap.rLen, ARM_W, t);
+        a.armH = lerp(snap.armH, ARM_H, t);
+        a.rInner = lerp(snap.rInner, 27, t);
+        a.lRot = lerp(snap.lRot, 0, t);
+        a.rRot = lerp(snap.rRot, 0, t);
+        a.bridgeOp = lerp(snap.bridgeOp, 0, clamp(elapsed / 120));
+        a.sheenOp = 0;
+        a.armsOp = 1;
+        a.digitScale = lerp(snap.digitScale, 1, t);
+        a.digitPour = lerp(snap.digitPour, 0, t);
+        a.digitOp = lerp(snap.digitOp, 1, clamp(elapsed / 180));
+        a.dashOp = lerp(snap.dashOp, 1, clamp(elapsed / 260));
+        a.dashScale = lerp(snap.dashScale, 1, t);
+        a.dotOp = lerp(snap.dotOp, 0, clamp(elapsed / 140));
+        a.dotGreen = 0;
+        a.bangOp = lerp(snap.bangOp, 0, clamp(elapsed / 180));
+        a.bangY = lerp(snap.bangY, 12, t);
+        a.bangScale = lerp(snap.bangScale, 0.3, t);
+        a.pourL = 0;
+        a.pourR = 0;
+        a.ringT = 0;
+        a.sceneX = lerp(snap.sceneX, 0, t);
+        a.sceneScale = lerp(snap.sceneScale, 1, t);
 
-        const targetFocusOp = anim.focused && value.length < length ? 1 : 0;
-        anim.focusOpacity = lerp(anim.focusOpacity, targetFocusOp, clamp(dt * 12));
-        const movingFocus = stepFocusSpring(dt);
-        if (elapsed < 440 || movingFocus || Math.abs(anim.focusOpacity - targetFocusOp) > 0.01) {
-          keepRunning = true;
-        }
+        // Smooth per-half obsidian fill the instant 3 / 6 digits are typed!
+        const dkRate = clamp(dt * 12);
+        a.darkL = lerp(a.darkL, targetDarkL, dkRate);
+        a.darkR = lerp(a.darkR, targetDarkR, dkRate);
+        if (Math.abs(a.darkL - targetDarkL) < 0.004) a.darkL = targetDarkL;
+        if (Math.abs(a.darkR - targetDarkR) < 0.004) a.darkR = targetDarkR;
+
+        // Focus indicator smoothly tracks active slot
+        const activeIdx = Math.min(value.length, length - 1);
+        const onLeft = activeIdx < 3;
+        const targetOpL = a.focused && onLeft && value.length < 3 ? 1 : 0;
+        const targetOpR = a.focused && !onLeft && value.length < 6 ? 1 : 0;
+        a.focusXL = lerp(a.focusXL, LEFT_OFFSETS[Math.min(activeIdx, 2)], clamp(dt * 18));
+        a.focusXR = lerp(a.focusXR, RIGHT_OFFSETS[Math.max(0, activeIdx - 3)], clamp(dt * 18));
+        a.focusOpL = lerp(a.focusOpL, targetOpL, clamp(dt * 14));
+        a.focusOpR = lerp(a.focusOpR, targetOpR, clamp(dt * 14));
+
+        const popMoving = stepDigitPops(dt);
+        if (
+          elapsed < 450 ||
+          popMoving ||
+          a.darkL !== targetDarkL ||
+          a.darkR !== targetDarkR ||
+          Math.abs(a.focusOpL - targetOpL) > 0.01 ||
+          Math.abs(a.focusOpR - targetOpR) > 0.01
+        ) keep = true;
       } else if (state === 'checking') {
-        keepRunning = true;
-        // Phase A (0-480ms): unhurried staggered elastic hinge pull inward while inverting to black
-        const pull = easeOutExpo(clamp(elapsed / 420));
-        const tiltWave = Math.sin(clamp(elapsed / 480) * Math.PI);
-        const welded = elapsed >= 480;
+        keep = true;
+        // Ensure both halves stay full black
+        a.darkL = lerp(a.darkL, 1, clamp(dt * 14));
+        a.darkR = lerp(a.darkR, 1, clamp(dt * 14));
+        a.focusOpL = lerp(a.focusOpL, 0, clamp(dt * 18));
+        a.focusOpR = lerp(a.focusOpR, 0, clamp(dt * 18));
 
-        anim.split = lerp(snap.split, 0, pull);
-        anim.leftRot = welded ? 0 : 2.0 * tiltWave;
-        anim.rightRot = welded ? 0 : -5.8 * tiltWave;
-        anim.darkMix = lerp(snap.darkMix, 1, easeOutExpo(clamp(elapsed / 400)));
-        anim.leftScaleY = 1;
-        anim.rightScaleY = 1;
+        // 0..420ms: Right half playfully lifts (-5.8°), then lowers level (matches reel_err frame 3-4)
+        const liftWave = Math.sin(clamp(elapsed / 420) * Math.PI);
+        a.rRot = -5.8 * liftWave;
+        a.lRot = 0;
 
-        // Clean zero-ghost handover to single seamless SVG capsule the exact frame halves sit level
-        anim.morphOpacity = welded ? 1 : 0;
-        anim.halfOpacity = welded ? 0 : 1;
-        anim.shadowOpacity = welded ? 0.72 : 0;
+        // 320..620ms: Halves kiss & squash together (figure-8 -> flat stadium bar!)
+        const kissT = easeInOutCubic(clamp((elapsed - 320) / 280));
+        const weldT = easeOutExpo(clamp((elapsed - 540) / 220));
+        a.split = lerp(snap.split, 0, kissT);
+        a.rInner = lerp(27, 0, weldT);
+        a.bridgeOp = clamp((elapsed - 560) / 140);
+        a.dashOp = lerp(snap.dashOp, 0, clamp((elapsed - 380) / 180));
+        a.dashScale = lerp(1, 0.2, clamp((elapsed - 380) / 180));
+        a.dotOp = clamp((elapsed - 580) / 220);
 
-        // Phase B (480ms+): calm, weighty spring wind-up bow + horizontal coil
-        const wAmt = welded ? easeOutExpo(clamp((elapsed - 480) / 380)) : 0;
-        if (welded) anim.checkPhase += dt * 3.4;
-        const coil = (1 - Math.cos(anim.checkPhase)) * 0.5;
-        anim.windBow = wAmt * (3.2 + coil * 4.8);
-        anim.windScaleX = lerp(1, 0.945, wAmt * coil);
-        anim.windScaleY = lerp(1, 1.03, wAmt * coil);
-
-        anim.sceneX = lerp(snap.sceneX, 0, pull);
-        anim.sceneScale = lerp(snap.sceneScale, 1, pull);
-        anim.dashOpacity = lerp(snap.dashOpacity, 0, clamp(elapsed / 240));
-        anim.dashScale = lerp(snap.dashScale, 0.2, clamp(elapsed / 280));
-        anim.dotOpacity = lerp(snap.dotOpacity, 1, clamp((elapsed - 300) / 240));
-        anim.dotScale = welded ? 0.9 + coil * 0.32 : 0.6;
-        anim.bangOpacity = lerp(snap.bangOpacity, 0, clamp(elapsed / 140));
-        anim.focusOpacity = lerp(anim.focusOpacity, 0, clamp(dt * 14));
-        anim.foldT = 0;
-        anim.colorSweep = 0;
+        // 620ms+: Gentle specular gloss sheen sweeps + calm spring flex (reel_err frames 6-8)
+        if (elapsed >= 620) {
+          a.checkPhase += dt * 3.1;
+          const wave = Math.sin(a.checkPhase); // -1..+1 gentle flex
+          a.lRot = -wave * 2.2;
+          a.rRot = wave * 2.2;
+          a.dotScale = 0.95 + Math.abs(wave) * 0.22;
+          // Periodic soft specular sheen sweeping left -> right
+          const sCycle = ((elapsed - 620) % 1300) / 1300;
+          a.sheenX = lerp(-150, 150, easeInOutCubic(sCycle));
+          a.sheenOp = Math.sin(sCycle * Math.PI) * 0.9;
+        } else {
+          a.sheenOp = 0;
+          a.dotScale = 0.6;
+        }
+        a.hingeX = CX;
+        a.hingeY = CY;
+        a.lLen = ARM_W;
+        a.rLen = ARM_W;
+        a.armH = ARM_H;
+        a.digitScale = 1;
+        a.digitPour = 0;
+        a.digitOp = 1;
+        a.armsOp = 1;
+        a.sceneX = lerp(snap.sceneX, 0, clamp(elapsed / 200));
+        a.sceneScale = 1;
+        stepDigitPops(dt);
       } else if (state === 'error') {
-        // Phase A (0-110ms): un-bow curved capsule straight, then clean swap back to two halves
-        const unbow = easeOutExpo(clamp(elapsed / 110));
-        const splitElapsed = Math.max(0, elapsed - 95);
-        const openT = easeOutBack(clamp(splitElapsed / 500));
-        const colorT = easeOutExpo(clamp(splitElapsed / 420));
-        const bangT = easeOutBack(clamp((splitElapsed - 80) / 460));
-        const shakeDecay = Math.exp(-splitElapsed / 180);
-        const shake = splitElapsed > 0 && splitElapsed < 680 ? Math.sin(splitElapsed * 0.032) * 7.5 * shakeDecay : 0;
-        const recoilWave = splitElapsed > 0 && splitElapsed < 480 ? Math.sin(clamp(splitElapsed / 460) * Math.PI) : 0;
-        const snapped = elapsed >= 105;
+        // Exact reel_err.jpg frames 9-10:
+        // 1. Level straight & split wide STILL SOLID BLACK with red "!" springing up
+        // 2. Outer-anchored black curtain drains outward past the digits revealing light pills!
+        const levelT = easeOutExpo(clamp(elapsed / 120));
+        const openT = easeOutBack(clamp(elapsed / 420));
+        const bangT = easeOutBack(clamp((elapsed - 60) / 420));
+        const drainT = easeInOutCubic(clamp((elapsed - 280) / 520));
+        const shakeDecay = Math.exp(-elapsed / 180);
+        const shake = elapsed < 650 ? Math.sin(elapsed * 0.032) * 7 * shakeDecay : 0;
 
-        anim.windBow = lerp(snap.windBow, 0, unbow);
-        anim.windScaleX = lerp(snap.windScaleX, 1, unbow);
-        anim.windScaleY = lerp(snap.windScaleY, 1, unbow);
-        anim.morphOpacity = snapped ? 0 : 1;
-        anim.shadowOpacity = snapped ? 0 : lerp(snap.shadowOpacity, 0, unbow);
-        anim.halfOpacity = snapped ? 1 : 0;
-        anim.split = snapped ? lerp(0, 17, openT) : 0;
-        anim.leftRot = snapped ? -recoilWave * 2.0 : 0;
-        anim.rightRot = snapped ? recoilWave * 2.0 : 0;
-        anim.darkMix = snapped ? lerp(snap.darkMix, 0, colorT) : 1;
-        anim.sceneX = shake;
-        anim.sceneScale = 1;
-        anim.dashOpacity = 0;
-        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 100));
-        anim.bangOpacity = snapped ? lerp(0, 1, clamp((splitElapsed - 60) / 220)) : 0;
-        anim.bangY = lerp(16, 0, bangT);
-        anim.bangScale = lerp(0.32, 1, bangT);
-        anim.focusOpacity = 0;
-        if (elapsed < 820) keepRunning = true;
+        a.bridgeOp = lerp(snap.bridgeOp, 0, clamp(elapsed / 70));
+        a.sheenOp = 0;
+        a.lRot = lerp(snap.lRot, 0, levelT);
+        a.rRot = lerp(snap.rRot, 0, levelT);
+        a.split = lerp(snap.split, 18, openT);
+        a.rInner = lerp(snap.rInner, 27, easeOutExpo(clamp(elapsed / 200)));
+        a.darkL = lerp(1, 0, drainT);
+        a.darkR = lerp(1, 0, drainT);
+        a.dashOp = 0;
+        a.dotOp = lerp(snap.dotOp, 0, clamp(elapsed / 80));
+        a.bangOp = lerp(0, 1, clamp((elapsed - 50) / 180));
+        a.bangY = lerp(16, 0, bangT);
+        a.bangScale = lerp(0.32, 1, bangT);
+        a.sceneX = shake;
+        a.sceneScale = 1;
+        a.armsOp = 1;
+        if (elapsed < 860) keep = true;
       } else if (state === 'success') {
-        // Luxurious continuous fold: curved black bar -> emerald checkmark + liquid sweep + soft halo
+        // Exact reel_fold_a.jpg + reel_fold_b.jpg sequence!
+        // 0..160ms: green seed dot pops right at the seam while arms lock straight
+        // 80..760ms: BOTH arms fold to ±45° / -49° & shrink 54px -> 8.5px as digits rotate & ride inside!
+        // 640..1180ms: emerald pours symmetrically OUTWARD from the green elbow along both arms!
+        // 1020..1580ms: crisp 1.2px hairline ring blooms softly + subtle settle pop
         const lockT = easeOutExpo(clamp(elapsed / 160));
-        const foldRaw = clamp((elapsed - 80) / 760);
-        const foldE = easeFold(foldRaw);
-        const sweepE = easeOutExpo(clamp((elapsed - 220) / 680));
-        const haloRaw = clamp((elapsed - 520) / 920);
+        const foldE = easeFold(clamp((elapsed - 80) / 680));
+        const thickE = easeInOutCubic(clamp((elapsed - 160) / 560));
+        const pourLE = easeOutCubic(clamp((elapsed - 640) / 360));
+        const pourRE = easeOutCubic(clamp((elapsed - 680) / 480));
+        const ringT = clamp((elapsed - 1020) / 580);
 
-        anim.morphOpacity = 1;
-        anim.halfOpacity = 0;
-        anim.shadowOpacity = lerp(snap.shadowOpacity, 0, clamp(elapsed / 320));
-        anim.darkMix = 1;
-        anim.windBow = lerp(snap.windBow, 0, lockT);
-        anim.windScaleX = lerp(snap.windScaleX, 1, lockT);
-        anim.windScaleY = lerp(snap.windScaleY, 1, lockT);
-        anim.sceneX = 0;
-        anim.dashOpacity = 0;
-        anim.dotOpacity = lerp(snap.dotOpacity, 0, clamp(elapsed / 180));
-        anim.bangOpacity = 0;
-        anim.focusOpacity = 0;
+        a.sheenOp = 0;
+        a.split = lerp(snap.split, 0, lockT);
+        a.rInner = 0;
+        a.darkL = 1;
+        a.darkR = 1;
+        a.bridgeOp = 1;
+        a.dashOp = 0;
+        a.bangOp = 0;
+        a.dotOp = pourLE > 0.2 ? 0 : 1;
+        a.dotGreen = elapsed > 40 ? 1 : 0;
+        a.dotScale = elapsed > 40 ? lerp(1, 1.55, easeOutBack(clamp((elapsed - 40) / 220))) : 1;
 
-        // Subtle celebratory overshoot pop right as the checkmark locks in
-        const pop = elapsed > 660 ? Math.sin(clamp((elapsed - 660) / 360) * Math.PI) * 0.07 : 0;
-        anim.foldT = foldE;
-        anim.colorSweep = sweepE;
-        anim.haloT = haloRaw;
-        anim.sceneScale = 1 + pop;
-        applyFrame();
-        if (elapsed < 1520) {
+        a.hingeX = lerp(snap.hingeX, ECX, foldE);
+        a.hingeY = lerp(snap.hingeY, ECY, foldE);
+        a.lRot = lerp(snap.lRot, CHK_L_ANG, foldE);
+        a.rRot = lerp(snap.rRot, CHK_R_ANG, foldE);
+        a.lLen = lerp(snap.lLen, CHK_L_LEN, foldE);
+        a.rLen = lerp(snap.rLen, CHK_R_LEN, foldE);
+        a.armH = lerp(snap.armH, CHK_H, thickE);
+        // Digits stay clearly readable while folding, scaling down smoothly inside the shrinking bars!
+        a.digitScale = lerp(1, 0.42, clamp((elapsed - 120) / 520));
+        a.digitPour = clamp((elapsed - 140) / 560);
+        a.digitOp = clamp(1 - (elapsed - 480) / 240);
+        a.armsOp = clamp(1 - (elapsed - 680) / 140);
+
+        a.pourL = pourLE;
+        a.pourR = pourRE;
+        a.ringT = ringT;
+        a.sceneX = 0;
+        const pop = elapsed > 1020 ? Math.sin(clamp((elapsed - 1020) / 300) * Math.PI) * 0.06 : 0;
+        a.sceneScale = 1 + pop;
+
+        renderSVG();
+        if (elapsed < 1640) {
           rafId = requestAnimationFrame(tick);
           return;
         }
-        anim.haloT = 0;
-        anim.sceneScale = 1;
-        applyFrame();
+        a.ringT = 0;
+        a.sceneScale = 1;
+        renderSVG();
         rafId = 0;
         return;
       }
 
-      applyFrame();
-      rafId = keepRunning ? requestAnimationFrame(tick) : 0;
+      renderSVG();
+      rafId = keep ? requestAnimationFrame(tick) : 0;
     };
     rafId = requestAnimationFrame(tick);
   };
@@ -540,18 +760,22 @@ export function otpSeamFold(el, opts = {}) {
     if (announce) srEl.textContent = announce;
   };
 
-  const renderDigits = () => {
+  const renderDigits = (popIdx = -1) => {
     const activeIdx = Math.min(value.length, length - 1);
-    const sideShift = activeIdx < 3 ? -8 : 8;
-    anim.focusTargetX = BASE_SLOTS[activeIdx] + sideShift;
-
-    slots.forEach((slot, i) => {
+    for (let i = 0; i < 6; i++) {
       const ch = value[i] ?? '';
-      const glyph = slot.querySelector('.otp-fold__glyph');
-      slot.classList.toggle('has-val', Boolean(ch));
-      slot.classList.toggle('is-active', state === 'idle' && i === activeIdx && !ch);
-      if (glyph.textContent !== ch) glyph.textContent = ch;
-    });
+      tLight[i].textContent = ch;
+      tDark[i].textContent = ch;
+      phNodes[i].style.opacity = ch ? '0' : '0.42';
+      if (i === popIdx && ch) {
+        a.digitPop[i] = 0.55;
+        a.digitPopV[i] = 3.2;
+      }
+    }
+    caretL.classList.toggle('is-active', state === 'idle' && activeIdx < 3 && !value[activeIdx]);
+    caretR.classList.toggle('is-active', state === 'idle' && activeIdx >= 3 && !value[activeIdx]);
+    caretL.style.opacity = state === 'idle' && a.focused && activeIdx < 3 && !value[activeIdx] ? '1' : '0';
+    caretR.style.opacity = state === 'idle' && a.focused && activeIdx >= 3 && !value[activeIdx] ? '1' : '0';
     ensureLoop();
   };
 
@@ -566,8 +790,7 @@ export function otpSeamFold(el, opts = {}) {
 
   const runVerify = async (code) => {
     const token = ++checkToken;
-    // Brief 220ms beat so the user clearly sees the 6th digit pop before the halves fuse
-    await new Promise((r) => setTimeout(r, reducedMotion() ? 0 : 220));
+    await new Promise((r) => setTimeout(r, reducedMotion() ? 0 : 180));
     if (token !== checkToken) return;
 
     setState('checking');
@@ -606,6 +829,7 @@ export function otpSeamFold(el, opts = {}) {
 
   const applyValue = (raw, { autoCheck = true } = {}) => {
     const next = raw.replace(/\D/g, '').slice(0, length);
+    const prevLen = value.length;
     value = next;
     input.value = next;
 
@@ -619,7 +843,7 @@ export function otpSeamFold(el, opts = {}) {
       }
     }
 
-    renderDigits();
+    renderDigits(next.length > prevLen ? next.length - 1 : -1);
     if (autoCheck && next.length === length) runVerify(next);
   };
 
@@ -653,8 +877,8 @@ export function otpSeamFold(el, opts = {}) {
     startCountdown();
   };
 
-  input.addEventListener('focus', () => { anim.focused = true; ensureLoop(); });
-  input.addEventListener('blur', () => { anim.focused = false; ensureLoop(); });
+  input.addEventListener('focus', () => { a.focused = true; renderDigits(); });
+  input.addEventListener('blur', () => { a.focused = false; renderDigits(); });
 
   input.addEventListener('input', () => {
     if (state === 'checking' || state === 'success') {
@@ -699,7 +923,7 @@ export function otpSeamFold(el, opts = {}) {
         return;
       }
     } catch {
-      // Clipboard API may be unavailable; demo fallback types expected code.
+      // Clipboard API may be unavailable; demo fallback fills expected code.
     }
     enterCode(expected, 130);
   });
@@ -718,14 +942,14 @@ export function otpSeamFold(el, opts = {}) {
 
   startCountdown();
   renderDigits();
-  applyFrame();
+  renderSVG();
 
   return {
     reset,
     enterCode,
     get value() { return value; },
     get state() { return state; },
-    setTheme(theme) { el.dataset.theme = theme; applyFrame(); },
+    setTheme(theme) { el.dataset.theme = theme; renderSVG(); },
     destroy() { clearInterval(timer); cancelAnimationFrame(rafId); },
   };
 }

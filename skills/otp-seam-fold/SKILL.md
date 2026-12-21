@@ -14,23 +14,22 @@ Reference implementation lives in `component/` (`otp-seam-fold.css` + `otp-seam-
 1. **Idle / Typing**
    - Two light pill halves (`3 + 3` digits) separated by a thin centre dash.
    - Real single `<input>` overlaid invisibly (`font-size: 16px` avoids iOS auto-zoom) for native paste, Backspace, and OS autofill.
-   - Typing pops each digit in (`scale 0.58 → 1`, `240ms cubic-bezier(.22,1.12,.36,1)`).
-   - Active empty slot shows a blinking hairline caret; the active half gets a soft `:focus-visible` ring.
+   - Each 3-digit half smoothly fills solid obsidian with white digits the instant its 3 digits are entered (outer-anchored sliding curtain).
+   - Active empty slot shows a blinking hairline caret and soft focus ring.
 
-2. **Checking** (triggered automatically 220 ms after the 6th digit lands)
-   - Zero layout reflow: both pill halves glide strictly via `translate3d` + `rotate` on a fixed `320×96` stage, pulling together with a staggered elastic hinge (`+2.0°` left / `−5.8°` right) over `480 ms` while inverting to solid obsidian.
-   - The moment both halves sit flush and level (`480 ms`), control hands cleanly to a single unified SVG capsule path (`M 55 48 Q 160 cy 265 48`, `stroke-width: 54px`, rounded caps) — zero seam crack, zero double shadow.
-   - While verifying (`1850 ms` default), the capsule bows smoothly downward and coils horizontally (`scaleX 0.945`, `scaleY 1.03`) while the white centre dot pulses in the waist.
+2. **Checking** (triggered automatically 180 ms after the 6th digit lands)
+   - Zero Gaussian blur filters, zero layout reflow: pure SVG vector arms on a fixed `320×108` stage.
+   - Right half lifts (`−5.8°`) then lowers level, halves kiss and smoothly flatten their inner radius (`27 → 0`) into one seamless bar with a sweeping horizontal specular sheen and calm alternating spring flex while the centre dot pulses.
 
 3. **Wrong code**
-   - Un-bows the curved capsule straight (`110 ms`), swaps cleanly back to two separate halves, and springs them wide (`±17 px` each, `500 ms`) with a damped horizontal shake and counter-recoil tilt.
-   - Keeps all 6 digits **readable** so the user sees what they typed, springs a crisp red vector `!` up out of the open seam (`460 ms`), and reveals `Incorrect code · N attempts left`.
+   - Levels straight and splits wide (`±18 px`) while **both halves remain solid black** with a crisp red vector `!` springing up out of the seam.
+   - After a brief beat, the black curtain drains outward toward the outer pill ends revealing readable light pills and dark digits, plus `Incorrect code · N attempts left`.
    - When the user starts typing again, it smoothly retracts the `!` and displays `<s>482-961</s> didn't match · N attempts left`.
 
 4. **Right code**
-   - No fake fade-out swap: the **same** unified SVG path physically folds from the `264×54` horizontal bar into the `8.5 px` rounded checkmark over `760 ms` (`L → C → R` interpolated via `rAF` with a subtle completion pop).
-   - Digits pour staggered inward from the centre outward (`2,3` → `1,4` → `0,5`) as a green gradient sweeps (`680 ms`) from the hinge outward along the folded arms, crowned by a soft emerald halo (`920 ms`).
-   - Header cross-fades to **Verified** (`520 ms` delay) and the **Continue →** pill rises up (`720 ms` delay).
+   - A bright green seed dot pops right at the centre joint while the arms lock level.
+   - Both arms fold to `+45°` / `−49°` and shrink from `54 px` to `8.5 px` with the **digits rotating and riding directly inside the narrowing V-bars** toward the elbow.
+   - Emerald pours symmetrically outward from the green elbow along both black arms into a crisp checkmark surrounded by a `1.2 px` hairline ring, while the header cross-fades to **Verified** and **Continue →** rises up.
 
 ## Accessibility & constraints
 

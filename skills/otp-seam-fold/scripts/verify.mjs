@@ -55,7 +55,7 @@ try {
 
   // 1. Typing wrong code triggers checking -> error with red "!"
   await page.click('#try-err');
-  await wait(1280);
+  await wait(1240);
   const checkingState = await page.getAttribute('#otp', 'data-state');
   check('OTP enters checking state after 6th digit', checkingState === 'checking', checkingState);
 
@@ -67,12 +67,18 @@ try {
   });
   const stageBox = await page.locator('#stage').boundingBox();
   const scratch = '/Users/rutvijpatel/.gemini/antigravity-cli/brain/5c886ba2-4939-45a9-ab26-c86cb68c1127/scratch';
-  await page.screenshot({ path: join(scratch, 'otp_slow_hinge.png'), clip: stageBox });
-  await wait(650);
+  await page.screenshot({ path: join(scratch, 'v3_00_lift.png'), clip: stageBox });
+  await wait(440);
+  await page.screenshot({ path: join(scratch, 'v3_01_kiss.png'), clip: stageBox });
+  await wait(420);
   await page.screenshot({ path: join(OUT, 'state-checking.png'), clip: stageBox });
-  await page.screenshot({ path: join(scratch, 'otp_slow_windup.png'), clip: stageBox });
+  await page.screenshot({ path: join(scratch, 'v3_02_sheen.png'), clip: stageBox });
 
-  await wait(1850);
+  await wait(780);
+  await page.screenshot({ path: join(scratch, 'v3_03_err_black.png'), clip: stageBox });
+  await wait(440);
+  await page.screenshot({ path: join(scratch, 'v3_04_err_peel.png'), clip: stageBox });
+  await wait(380);
   const errState = await page.getAttribute('#otp', 'data-state');
   const errText = await page.locator('.otp-fold__status').textContent();
   check('OTP splits seam on wrong code', errState === 'error', errText);
@@ -90,13 +96,16 @@ try {
   await page.click('#reset');
   await wait(200);
   await page.click('#try-ok');
-  await wait(3350);
-  await page.screenshot({ path: join(scratch, 'otp_slow_midfold.png'), clip: stageBox });
-  await wait(1400);
+  await wait(3020);
+  await page.screenshot({ path: join(scratch, 'v3_05_fold_digits.png'), clip: stageBox });
+  await wait(660);
+  await page.screenshot({ path: join(scratch, 'v3_06_pour.png'), clip: stageBox });
+  await wait(1200);
   const okState = await page.getAttribute('#otp', 'data-state');
   check('Right code folds into verified checkmark', okState === 'success', okState);
   await page.screenshot({ path: join(OUT, 'state-success.png'), clip: stageBox });
   await page.screenshot({ path: join(OUT, 'preview.png'), clip: stageBox });
+  await page.screenshot({ path: join(scratch, 'v3_07_verified.png'), clip: stageBox });
 
   // 4. Paste with hyphen/spaces works
   await page.click('#reset');
